@@ -20,12 +20,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
-        run: |
-          unzip -q akram-wahas-water-fixed-v0.3.zip -d extracted
-          test -f extracted/akram-wahas-water-project/package.json
-          echo "PROJECT_DIR=extracted/akram-wahas-water-project" >> "$GITHUB_ENV"
-
+            - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
