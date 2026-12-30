@@ -7,6 +7,10 @@ name: Build Akram Wahas Water APK
     branches:
       - main
 
+concurrency:
+  group: akram-wahas-water-apk-build
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
