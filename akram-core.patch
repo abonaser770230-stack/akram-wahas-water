@@ -76,32 +76,57 @@
    const [formError, setFormError] = useState('');
    const [saving, setSaving] = useState(false);
 @@ -69,7 +70,7 @@
+   const summaries = useMemo<CustomerSummary[]>(() => {
      return state.customers
        .map((c) => buildCustomerSummary(c, state.readings, state.payments))
 -      .sort((a, b) => a.customer.fullName.localeCompare(b.customer.fullName, 'ar'));
 +      .sort((a, b) => (b.lastReadingDate || b.customer.createdAt).localeCompare(a.lastReadingDate || a.customer.createdAt) || a.customer.fullName.localeCompare(b.customer.fullName, 'ar'));
    }, [state.customers, state.payments, state.readings]);
+ 
+   const filtered = useMemo(() => {
 @@ -107,6 +108,7 @@
+     setAddress('');
      setMeterNumber('');
      setOpeningReading('0');
 +    setOpeningBalance('0');
      setNote('');
+     setFormError('');
+     setFormOpen(true);
 @@ -119,6 +121,7 @@
+     setAddress(c.address || '');
      setMeterNumber(c.meterNumber);
      setOpeningReading(String(c.openingReading ?? 0));
 +    setOpeningBalance(String(c.openingBalance ?? 0));
      setNote(c.note || '');
+     setFormError('');
+     setFormOpen(true);
 @@ -129,6 +132,7 @@
+     const nameTrim = fullName.trim();
+     const meterTrim = meterNumber.trim();
      const openingNum = Number(openingReading);
 +    const openingBalanceNum = Number(openingBalance);
+ 
+     if (!nameTrim) {
+       setFormError('يرجى إدخال الاسم الكامل للزبون');
 @@ -161,6 +165,7 @@
+           address: address.trim(),
+           meterNumber: meterTrim,
            openingReading: openingNum,
 +          openingBalance: openingBalanceNum,
            status: editingCustomer?.status || 'active',
+           note: note.trim(),
+           oldMeterNumber: editingCustomer?.oldMeterNumber,
 @@ -289,15 +294,16 @@
+             return (
+               <div
+                 key={c.id}
 -                className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 transition-colors hover:border-slate-300"
 +                className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 transition-all hover:border-[#0B6E99]/40 hover:shadow-md"
-@@ -294,9 +299,9 @@
+               >
+                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                   {/* Identity & Numbers */}
+                   <div className="min-w-0 flex-1 space-y-3">
+                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 -                      <h3 className="text-base font-extrabold text-slate-900">
 -                        {c.fullName}
 -                      </h3>
@@ -109,28 +134,59 @@
 +                        <span className="h-10 w-10 rounded-full bg-gradient-to-br from-[#0B6E99] to-[#0A947F] text-white flex items-center justify-center font-extrabold shadow-sm">{(c.fullName.trim()[0] || '؟')}</span>
 +                        <span className="text-base font-extrabold text-slate-900 group-hover:text-[#0B6E99]">{c.fullName}</span>
 +                      </button>
+                       <span className="text-xs font-medium text-slate-500 tabular-nums">
+                         عداد: <strong className="text-slate-800">{c.meterNumber}</strong>
+                       </span>
 @@ -323,6 +329,12 @@
+                       </div>
+                     )}
+ 
 +                    {(Number(c.openingBalance) || 0) !== 0 && (
 +                      <div className="text-xs font-semibold text-slate-600">
 +                        الرصيد الافتتاحي: <span className={Number(c.openingBalance) > 0 ? 'text-red-600' : 'text-emerald-700'}>{formatCurrency(Math.abs(Number(c.openingBalance)))} {Number(c.openingBalance) > 0 ? 'عليه' : 'له'}</span>
 +                      </div>
 +                    )}
++
+                     {/* Required Metrics Grid */}
+                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 tabular-nums">
+                       <div>
 @@ -496,6 +508,20 @@
+                     className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 text-sm font-bold tabular-nums focus:border-[#0B6E99] focus:outline-none focus:ring-2 focus:ring-[#0B6E99]/15"
+                     dir="ltr"
+                   />
 +                </div>
 +                <div>
 +                  <label className="block text-sm font-semibold text-slate-700 mb-1">
 +                    الرصيد السابق (موجب عليه، سالب له)
 +                  </label>
-+                  <input type="number" step="any" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="مثال: 15000 أو -5000" className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 text-sm font-bold tabular-nums focus:border-[#0B6E99] focus:outline-none focus:ring-2 focus:ring-[#0B6E99]/15" dir="ltr" />
++                  <input
++                    type="number"
++                    step="any"
++                    value={openingBalance}
++                    onChange={(e) => setOpeningBalance(e.target.value)}
++                    placeholder="مثال: 15000 أو -5000"
++                    className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 text-sm font-bold tabular-nums focus:border-[#0B6E99] focus:outline-none focus:ring-2 focus:ring-[#0B6E99]/15"
++                    dir="ltr"
++                  />
 +                </div>
++              </div>
++
 --- a/src/components/ReplaceMeterModal.tsx
 +++ b/src/components/ReplaceMeterModal.tsx
 @@ -34,7 +34,7 @@
+     if (!customer) return null;
+     return {
+       lastReading: getPreviousReading(customer, state.readings),
 -      balance: getCustomerBalance(state.readings, state.payments, customer.id),
 +      balance: getCustomerBalance(state.readings, state.payments, customer.id, customer.openingBalance || 0),
+     };
+   }, [customer, state.payments, state.readings]);
+ 
 --- a/src/components/InvoiceModal.tsx
 +++ b/src/components/InvoiceModal.tsx
 @@ -49,6 +49,14 @@
+ 
+   const consumptionValue = reading.consumption * reading.unitPrice;
    const whatsappUrl = buildWhatsAppInvoiceUrl(settings, customer, reading, displayTotalPaid);
 +  const smsBody = [
 +    `${settings.companyName} - إشعار سداد`,
@@ -140,10 +196,43 @@
 +    'شكراً لتعاونكم معنا.',
 +  ].join('\n');
 +  const smsUrl = `sms:${customer.phone || ''}?body=${encodeURIComponent(smsBody)}`;
+ 
+   const handlePrint = (isPdf: boolean) => {
+     const prevTitle = document.title;
 @@ -84,9 +92,9 @@
+ 
+         {/* Printable A6 Invoice Card */}
+         <div className="p-4 sm:p-5 bg-white">
 -          <div className="print-a6 page-a6 rounded-xl border border-slate-300 bg-white p-4 text-slate-900">
 +          <div className="print-a6 page-a6 rounded-xl border-2 border-[#0B6E99] bg-white p-4 text-slate-900 shadow-sm">
+             {/* Company Header */}
+-            <div className="text-center border-b-2 border-slate-900 pb-2.5">
++            <div className="text-center border-b-2 border-[#0B6E99] pb-2.5">
+               <div className="flex items-center justify-center gap-1.5 text-[#0B6E99] print:text-black">
+                 <Droplets className="h-5 w-5" />
+                 <h1 className="text-base font-extrabold">{settings.companyName}</h1>
+@@ -152,7 +160,7 @@
+             </div>
+ 
+             {/* Totals Box */}
+-            <div className="mt-3 rounded-lg border border-slate-900 p-2.5 space-y-1.5 text-xs tabular-nums bg-slate-50 print:bg-white">
++            <div className="mt-3 rounded-lg border-2 border-[#0B6E99] p-2.5 space-y-1.5 text-xs tabular-nums bg-[#EFF8FB] print:bg-white">
+               <div className="flex justify-between font-extrabold text-sm">
+                 <span>الإجمالي المطلوب:</span>
+                 <span>{formatCurrency(reading.totalDue)}</span>
+@@ -190,7 +198,7 @@
+               </span>
+             </p>
+           )}
+-          <div className="grid grid-cols-3 gap-2">
++          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+             <button
+               type="button"
+               onClick={() => handlePrint(false)}
 @@ -208,6 +216,13 @@
+               <span>حفظ PDF</span>
+             </button>
+             <a
 +              href={smsUrl}
 +              className="min-h-[44px] rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors flex flex-col items-center justify-center gap-0.5 py-2"
 +            >
@@ -151,18 +240,33 @@
 +              <span>إرسال SMS</span>
 +            </a>
 +            <a
+               href={whatsappUrl}
+               target="_blank"
+               rel="noopener noreferrer"
 --- a/src/index.css
 +++ b/src/index.css
 @@ -3,9 +3,9 @@
+ @theme {
+   --font-sans: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 -  --color-brand: #0B6E99;
 -  --color-brand-dark: #085577;
 -  --color-brand-light: #E8F4F9;
 +  --color-brand: #087E8B;
 +  --color-brand-dark: #075B67;
 +  --color-brand-light: #E6F5F3;
+ }
+ 
+ @layer base {
 @@ -16,7 +16,7 @@
+   }
+ 
+   body {
 -    background-color: #F3F6F9;
 +    background-color: #F1F7F7;
+     color: #0F172A;
+     overflow-x: hidden;
+   }
 --- a/public/icon.svg
 +++ b/public/icon.svg
 @@ -1,6 +1,22 @@
@@ -177,17 +281,19 @@
 +    <linearGradient id="drop" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#a7f3ff"/><stop offset=".42" stop-color="#20c5ed"/><stop offset="1" stop-color="#0755b8"/></linearGradient>
 +    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a6"/><stop offset=".5" stop-color="#e9ae38"/><stop offset="1" stop-color="#a86b13"/></linearGradient>
 +    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0877cf"/><stop offset=".5" stop-color="#23d4e8"/><stop offset="1" stop-color="#0877cf"/></linearGradient>
++    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
 +  </defs>
 +  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
 +  <circle cx="256" cy="238" r="178" fill="none" stroke="url(#gold)" stroke-width="12" opacity=".95"/>
 +  <circle cx="256" cy="238" r="148" fill="#09284c" stroke="#6ddff5" stroke-width="5"/>
 +  <path d="M256 72 C225 127 154 194 154 278a102 102 0 0 0 204 0C358 194 287 127 256 72Z" fill="url(#drop)" stroke="#b9f6ff" stroke-width="7"/>
-+  <path d="M206 252a51 51 0 0 1 100-8" fill="none" stroke="#eafcff" stroke-width="13" stroke-linecap="round"/>
++  <path d="M206 252a51 51 0 0 1 100-8" fill="none" stroke="#eafcff" stroke-width="13" stroke-linecap="round" opacity=".95"/>
 +  <path d="M256 267l63-57" stroke="#06234b" stroke-width="13" stroke-linecap="round"/>
 +  <circle cx="256" cy="267" r="13" fill="#fff5c4" stroke="#073d75" stroke-width="5"/>
 +  <path d="M107 347c52-42 99-42 149 0s98 42 149 0" fill="none" stroke="url(#gold)" stroke-width="17" stroke-linecap="round"/>
 +  <path d="M58 389c66-45 127-45 190 0s126 45 206 0" fill="none" stroke="url(#wave)" stroke-width="29" stroke-linecap="round"/>
-+  <path d="M75 431c59-28 112-28 164 0s112 28 198 0" fill="none" stroke="#31d9ee" stroke-width="13" stroke-linecap="round"/>
-+  <path d="M382 127h45v22h-45zM404 149v28h-16v-28" fill="url(#gold)" stroke="#fff0b0" stroke-width="4"/>
++  <path d="M75 431c59-28 112-28 164 0s112 28 198 0" fill="none" stroke="#31d9ee" stroke-width="13" stroke-linecap="round" opacity=".9"/>
++  <path d="M382 127h45v22h-45zM404 149v28h-16v-28" fill="url(#gold)" stroke="#fff0b0" stroke-width="4" stroke-linejoin="round"/>
 +  <path d="M396 179c-16 22-19 31-19 40a19 19 0 0 0 38 0c0-9-3-18-19-40Z" fill="#43d9f4" stroke="#c5fbff" stroke-width="4"/>
-+</svg>
++  <circle cx="104" cy="180" r="8" fill="#7deaff"/><circle cx="124" cy="154" r="5" fill="#7deaff"/>
+ </svg>
