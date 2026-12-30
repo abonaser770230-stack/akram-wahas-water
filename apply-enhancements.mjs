@@ -30,24 +30,18 @@ edit('src/components/CustomersView.tsx', [
   ['          openingReading: openingNum,\n          status:', '          openingReading: openingNum,\n          openingBalance: openingBalanceNum,\n          status:', 'save opening balance'],
   ['                      <h3 className="text-base font-extrabold text-slate-900">\n                        {c.fullName}\n                      </h3>', '                      <button type="button" onClick={() => onOpenStatement(c.id)} className="text-right flex items-center gap-2.5 group">\n                        <span className="h-10 w-10 rounded-full bg-gradient-to-br from-[#0B6E99] to-[#0A947F] text-white flex items-center justify-center font-extrabold shadow-sm">{(c.fullName.trim()[0] || \'؟\')}</span>\n                        <span className="text-base font-extrabold text-slate-900 group-hover:text-[#0B6E99]">{c.fullName}</span>\n                      </button>', 'customer shortcut'],
   ['                    {/* Required Metrics Grid */}', '                    {(Number(c.openingBalance) || 0) !== 0 && (\n                      <div className="text-xs font-semibold text-slate-600">\n                        الرصيد الافتتاحي: <span className={Number(c.openingBalance) > 0 ? \'text-red-600\' : \'text-emerald-700\'}>{formatCurrency(Math.abs(Number(c.openingBalance)))} {Number(c.openingBalance) > 0 ? \'عليه\' : \'له\'}</span>\n                      </div>\n                    )}\n                    {/* Required Metrics Grid */}', 'opening balance display'],
-  ['''                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">
-                  رقم التلفون''', '''                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">
-                    الرصيد السابق (موجب عليه، سالب له)
-                  </label>
-                  <input type="number" step="any" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="مثال: 15000 أو -5000" className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 text-sm font-bold tabular-nums focus:border-[#0B6E99] focus:outline-none focus:ring-2 focus:ring-[#0B6E99]/15" dir="ltr" />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">
-                  رقم التلفون''', 'opening balance form']
+  // Add the signed opening balance field beside the opening meter reading.
 ]);
+{
+  const file = root + '/src/components/CustomersView.tsx';
+  let source = fs.readFileSync(file, 'utf8');
+  const anchor = '                </div>\n              </div>\n\n              <div>\n                <label className="block text-sm font-semibold text-slate-700 mb-1">\n                  رقم التلفون';
+  const field = '                </div>\n                <div>\n                  <label className="block text-sm font-semibold text-slate-700 mb-1">\n                    الرصيد السابق (موجب عليه، سالب له)\n                  </label>\n                  <input type="number" step="any" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="مثال: 15000 أو -5000" className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 text-sm font-bold tabular-nums focus:border-[#0B6E99] focus:outline-none focus:ring-2 focus:ring-[#0B6E99]/15" dir="ltr" />\n                </div>\n              </div>\n\n              <div>\n                <label className="block text-sm font-semibold text-slate-700 mb-1">\n                  رقم التلفون';
+  if (!source.includes(anchor)) throw new Error('Opening balance form anchor missing');
+  source = source.replace(anchor, field);
+  fs.writeFileSync(file, source);
+}
+
 edit('src/components/InvoiceModal.tsx', [
   ['  const whatsappUrl = buildWhatsAppInvoiceUrl(settings, customer, reading, displayTotalPaid);',
    "  const whatsappUrl = buildWhatsAppInvoiceUrl(settings, customer, reading, displayTotalPaid);\n  const smsBody = [settings.companyName + ' - إشعار سداد', 'الزبون: ' + customer.fullName, 'المبلغ المدفوع: ' + formatCurrency(reading.paidNow), 'المتبقي عليكم: ' + formatCurrency(reading.newBalance), 'شكراً لتعاونكم معنا.'].join('\\n');\n  const smsUrl = 'sms:' + (customer.phone || '') + '?body=' + encodeURIComponent(smsBody);", 'SMS message'],
