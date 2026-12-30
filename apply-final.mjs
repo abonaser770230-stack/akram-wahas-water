@@ -29,7 +29,7 @@ s=s.replace('        reading: cleanedReading,','        reading: cleanedReading,
 w('server.ts',s);
 let m=r('src/components/MeterCameraScanner.tsx');
 m=m.replace('  reading: string | null;','  reading: string | null;\n  meterNumber?: string | null;');
-m=m.replace('      setOcrResult(result);\n      if (result.reading) {','      setOcrResult(result);\n      if (result.meterNumber && result.meterNumber.replace(/\\s/g,"") !== meterNumber.replace(/\\s/g,"")) { setOcrError("رقم العداد في الصورة لا يطابق رقم العداد المحدد لهذا الزبون. لن نعتمد القراءة."); return; }\n      if (result.reading) {');
+m=m.replace('      setOcrResult(result);\n      if (result.reading) {','      setOcrResult(result);\n      if (!result.meterNumber) { setOcrError("لم يتم التعرف على رقم العداد التسلسلي في الصورة؛ راجع الرقم وأدخل القراءة يدوياً عند الحاجة."); return; }\n      if (result.meterNumber.replace(/\\s/g,"") !== meterNumber.replace(/\\s/g,"")) { setOcrError("رقم العداد في الصورة لا يطابق رقم العداد المحدد لهذا الزبون. لن نعتمد القراءة."); return; }\n      if (result.reading) {');
 w('src/components/MeterCameraScanner.tsx',m);
 let i=r('src/components/InvoiceModal.tsx');
 i=i.replace('            {/* Company Header */}','            <div className="flex justify-center mb-2 print:mb-1"><div className="h-[88px] w-[88px] rounded-full border-[3px] border-double border-[#0B6E99] text-[#0B6E99] flex flex-col items-center justify-center text-center px-2"><span className="text-[8px] font-extrabold">مشروع أكرم وهاس للمياه</span><span className="my-1 h-px w-12 bg-[#0B6E99]"/><span className="text-[9px] font-black">عنوان النقاء والأصالة</span><span className="text-[7px] mt-1">ختم رسمي</span></div></div>\n            {/* Company Header */}');
