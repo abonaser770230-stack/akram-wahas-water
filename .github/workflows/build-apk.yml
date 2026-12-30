@@ -41,7 +41,7 @@ jobs:
       - name: Apply customer and invoice enhancements
         run: |
           set -euo pipefail
-          git apply --recount --directory=extracted/akram-wahas-water-project akram-core.patch
+          node apply-enhancements.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           convert public/icon.svg -resize 192x192 public/pwa-192x192.png
           convert public/icon.svg -resize 512x512 public/pwa-512x512.png
