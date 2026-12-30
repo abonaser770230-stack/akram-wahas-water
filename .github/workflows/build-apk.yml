@@ -23,18 +23,29 @@ jobs:
       - name: Verify and extract ZIP
         shell: bash
         run: |
-          set -e
-          test -f akram-wahas-water-fixed-v0.3.zip
-          unzip -t akram-wahas-water-fixed-v0.3.zip
+          set -euo pipefail
+
+          ZIP_FILE="akram-wahas-water-fixed-v0.3.zip"
+
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+
           mkdir -p extracted
-          unzip -q akram-wahas-water-fixed-v0.3.zip -d extracted
-          test -f extracted/akram-wahas-water-project/package.json
-          test -f extracted/akram-wahas-water-project/capacitor.config.json
+          unzip -q "$ZIP_FILE" -d extracted
+
+          PROJECT="extracted/akram-wahas-water-project"
+
+          test -f "$PROJECT/package.json"
+          test -f "$PROJECT/capacitor.config.json"
+
+          echo "PROJECT_DIR=$PROJECT" >> "$GITHUB_ENV"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: extracted/akram-wahas-water-project/package.json
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -45,31 +56,47 @@ jobs:
       - name: Setup Android SDK
         shell: bash
         run: |
+          set -euo pipefail
+
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
-          SDKMANAGER=$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager | sort -V | tail -n 1)
+          SDKMANAGER=$(find /usr/local/lib/android/sdk/cmdline-tools \
+            -type f -name sdkmanager | sort -V | tail -n 1)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK Manager not found"
+            echo "ERROR: Android SDK Manager not found"
             exit 1
           fi
 
-          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --sdk_root=/usr/local/lib/android/sdk --licenses < /dev/null || true
 
-          "$SDKMANAGER" --install \
+          yes | "$SDKMANAGER" \
+            --sdk_root=/usr/local/lib/android/sdk \
+            --install \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
-      - name: Install dependencies
+
+      - name: Install project dependencies
         working-directory: extracted/akram-wahas-water-project
         run: npm install --no-audit --no-fund
+
+      - name: Install Capacitor Android
+        working-directory: extracted/akram-wahas-water-project
+        run: |
+          npm install --no-save --no-audit --no-fund \
+            @capacitor/core@^7 \
+            @capacitor/cli@^7 \
+            @capacitor/android@^7
 
       - name: TypeScript check
         working-directory: extracted/akram-wahas-water-project
         run: npm run lint
 
-      - name: Build web app
+      - name: Build web application
         working-directory: extracted/akram-wahas-water-project
         run: npm run build
 
@@ -88,8 +115,12 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Verify APK
+        shell: bash
         run: |
+          set -euo pipefail
+
           APK="extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk"
+
           test -s "$APK"
           ls -lh "$APK"
 
