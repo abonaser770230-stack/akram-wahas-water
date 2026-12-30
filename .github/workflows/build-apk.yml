@@ -42,7 +42,7 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: |
           set -euo pipefail
-          patch --batch -p1 < ../../akram-core.patch
+          git apply --recount ../../akram-core.patch
           convert public/icon.svg -resize 192x192 public/pwa-192x192.png
           convert public/icon.svg -resize 512x512 public/pwa-512x512.png
           convert public/icon.svg -resize 512x512 public/pwa-maskable-512x512.png
