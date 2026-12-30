@@ -12,17 +12,19 @@ permissions:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Extract project ZIP
         run: |
           unzip -q akram-wahas-water-fixed-v0.3.zip -d extracted
           test -f extracted/akram-wahas-water-project/package.json
+          echo "PROJECT_DIR=extracted/akram-wahas-water-project" >> "$GITHUB_ENV"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -34,11 +36,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Install dependencies
+      - name: Install project dependencies
         working-directory: extracted/akram-wahas-water-project
         run: npm install --no-audit --no-fund
 
@@ -46,21 +53,27 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npm run lint
 
-      - name: Build application
+      - name: Build web application
         working-directory: extracted/akram-wahas-water-project
         run: npm run build
 
-      - name: Prepare Android
+      - name: Prepare Capacitor Android
         working-directory: extracted/akram-wahas-water-project
         run: |
           npx cap add android
           npx cap sync android
 
-      - name: Build APK
+      - name: Build Debug APK
         working-directory: extracted/akram-wahas-water-project/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: Verify APK
+        run: |
+          APK="extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -69,4 +82,3 @@ jobs:
           path: extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-
