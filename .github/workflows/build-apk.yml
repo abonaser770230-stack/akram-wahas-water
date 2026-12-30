@@ -38,6 +38,14 @@ jobs:
           test -f "$PROJECT/package.json"
           test -f "$PROJECT/capacitor.config.json"
 
+      - name: Upload source snapshot for implementation review
+        uses: actions/upload-artifact@v4
+        with:
+          name: Akram-Wahas-Water-Source-Review
+          path: extracted/akram-wahas-water-project/
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
