@@ -58,4 +58,12 @@ edit('src/components/StatementModal.tsx', [
   source = source.replace(marker, receipt + marker);
   fs.writeFileSync(path, source);
 }
+edit('src/App.tsx', [
+  ['onLock={() => setUnlocked(false)}', 'onLock={() => { if (state.settings.lockEnabled !== false) setUnlocked(false); }}', 'respect disabled lock'],
+  ['onLock={() => setUnlocked(false)}', 'onLock={() => { if (state.settings.lockEnabled !== false) setUnlocked(false); }}', 'respect disabled lock in settings']
+]);
+edit('src/components/StatementModal.tsx', [
+  ['<div className="grid grid-cols-2 gap-2 mt-4 no-print">', '<div className="grid grid-cols-3 gap-2 mt-4 no-print">', 'receipt SMS layout'],
+  ['<button type="button" onClick={() => setReceiptPayment(null)}', '<a href={\'sms:\' + (customer?.phone || \'\') + \'?body=\' + encodeURIComponent(\'تم استلام \' + formatCurrency(receiptPayment.amount) + \' منكم. المتبقي عليكم: \' + formatCurrency(summary?.balance || 0) + \'. شكراً لتعاونكم معنا.\')} className="min-h-[42px] rounded-xl bg-indigo-600 text-white text-sm font-bold flex items-center justify-center">إرسال SMS</a><button type="button" onClick={() => setReceiptPayment(null)}', 'receipt SMS action']
+]);
 console.log('Pattern lock, recovery code, and payment receipt added.');
