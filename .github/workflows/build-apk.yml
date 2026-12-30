@@ -39,10 +39,10 @@ jobs:
           test -f "$PROJECT/capacitor.config.json"
 
       - name: Apply customer and invoice enhancements
-        working-directory: extracted/akram-wahas-water-project
         run: |
           set -euo pipefail
-          git apply --recount ../../akram-core.patch
+          git apply --recount --directory=extracted/akram-wahas-water-project akram-core.patch
+          cd extracted/akram-wahas-water-project
           convert public/icon.svg -resize 192x192 public/pwa-192x192.png
           convert public/icon.svg -resize 512x512 public/pwa-512x512.png
           convert public/icon.svg -resize 512x512 public/pwa-maskable-512x512.png
