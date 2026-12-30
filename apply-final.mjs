@@ -29,6 +29,7 @@ s=s.replace('        reading: cleanedReading,','        reading: cleanedReading,
 w('server.ts',s);
 let m=r('src/components/MeterCameraScanner.tsx');
 m=m.replace('  reading: string | null;','  reading: string | null;\n  meterNumber?: string | null;');
+m=m.replace("        reading: typeof payload.reading === 'string' ? payload.reading : null,\n        confidence:", "        reading: typeof payload.reading === 'string' ? payload.reading : null,\n        meterNumber: typeof payload.meterNumber === 'string' ? payload.meterNumber : null,\n        confidence:");
 m=m.replace('      setOcrResult(result);\n      if (result.reading) {','      setOcrResult(result);\n      if (!result.meterNumber) { setOcrError("لم يتم التعرف على رقم العداد التسلسلي في الصورة؛ راجع الرقم وأدخل القراءة يدوياً عند الحاجة."); return; }\n      if (result.meterNumber.replace(/\\s/g,"") !== meterNumber.replace(/\\s/g,"")) { setOcrError("رقم العداد في الصورة لا يطابق رقم العداد المحدد لهذا الزبون. لن نعتمد القراءة."); return; }\n      if (result.reading) {');
 w('src/components/MeterCameraScanner.tsx',m);
 let i=r('src/components/InvoiceModal.tsx');
