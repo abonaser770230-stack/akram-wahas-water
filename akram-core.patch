@@ -8,16 +8,6 @@
    status: CustomerStatus;
    createdAt: string;
    note: string;
-@@ -55,6 +56,9 @@
-   companyAddress: string;
-   managerName: string;
-   managerPin: string;
-+  lockEnabled?: boolean;
-+  lockMode?: 'pin' | 'pattern';
-+  managerPattern?: string;
-   lastAutoBackupDate?: string;
- }
- 
 --- a/src/db/accounting.ts
 +++ b/src/db/accounting.ts
 @@ -52,11 +52,12 @@
@@ -53,18 +43,6 @@
    const totalPaidBefore = round2(getCustomerTotalPaid(payments, customer.id));
    const safePaidNow = Math.max(0, Number(paidNow) || 0);
    const totalDue = round2(oldBalance + consumptionValue);
---- a/src/db/storage.ts
-+++ b/src/db/storage.ts
-@@ -20,6 +20,9 @@
-   companyAddress: '',
-   managerName: '',
-   managerPin: '',
-+  lockEnabled: true,
-+  lockMode: 'pin',
-+  managerPattern: '',
-   lastAutoBackupDate: '',
- };
- 
 --- a/src/components/CustomersView.tsx
 +++ b/src/components/CustomersView.tsx
 @@ -55,6 +55,7 @@
