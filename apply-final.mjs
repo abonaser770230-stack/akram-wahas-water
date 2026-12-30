@@ -21,6 +21,7 @@ if(!b.includes(anchor))throw Error('backup button anchor missing');b=b.replace(a
 // OCR reads both the serial number and consumption reading. A detected mismatch blocks acceptance.
 let s=r('server.ts');
 s=s.replace('استخرج قراءة العداد الرئيسية فقط (الأرقام السوداء أو الأرقام الصحيحة قبل الفاصلة الحمراء عادةً إن وجدت). لا تخمّن أبداً إذا كانت الصورة غير واضحة أو لا تحتوي على عداد مياه، بل أعد null في حقل reading ووضّح السبب بالعربية باختصار في حقل note.','استخرج قراءة الاستهلاك ورقم العداد التسلسلي المطبوع على جسمه كلّاً على حدة. لا تخلط الرقم التسلسلي مع القراءة ولا تخمّن؛ أعد null لأي قيمة غير واضحة.');
+s=s.replace('استخرج قراءة عداد المياه الرئيسية من هذه الصورة كرقم صحيح أو عشري واضح للمراجعة قبل الحفظ. إذا ظهرت أرقام حمراء تمثل الكسور العشرية أو اللترات فاذكرها في note ولا تدمجها خطأً مع الرقم الرئيسي إلا إذا كانت واضحة بفاصلة.','استخرج قراءة الاستهلاك ورقم العداد التسلسلي المطبوع على جسم العداد كلّاً على حدة. لا تخلط بينهما، ولا تخمّن أي رقم غير واضح.');
 s=s.replace("              confidence: {","              meterNumber: { type: ['string','null'], description: 'الرقم التسلسلي المطبوع على العداد أو null.' },\n              confidence: {");
 s=s.replace("required: ['reading', 'confidence', 'note']","required: ['reading', 'meterNumber', 'confidence', 'note']");
 s=s.replace('        reading?: string | null;','        reading?: string | null;\n        meterNumber?: string | null;');
