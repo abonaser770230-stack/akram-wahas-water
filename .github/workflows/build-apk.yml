@@ -41,6 +41,8 @@ jobs:
       - name: Apply customer and invoice enhancements
         run: |
           set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
           node apply-enhancements.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           convert public/icon.svg -resize 192x192 public/pwa-192x192.png
