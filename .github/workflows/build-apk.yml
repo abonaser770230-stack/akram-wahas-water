@@ -20,7 +20,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify and extract ZIP
+      - name: Verify and extract project ZIP
         shell: bash
         run: |
           set -euo pipefail
@@ -38,14 +38,10 @@ jobs:
           test -f "$PROJECT/package.json"
           test -f "$PROJECT/capacitor.config.json"
 
-          echo "PROJECT_DIR=$PROJECT" >> "$GITHUB_ENV"
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: extracted/akram-wahas-water-project/package.json
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -53,44 +49,22 @@ jobs:
           distribution: temurin
           java-version: 21
 
-
       - name: Setup Android SDK
-        shell: bash
-        run: |
-          set -e
-
-          SDK="$ANDROID_HOME"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-
-          SDKMANAGER=$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Android SDK Manager not found"
-            exit 1
-          fi
-
-          set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses || true
-          set -o pipefail
-
-          "$SDKMANAGER" --sdk_root="$SDK" --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: 'true'
+          log-accepted-android-sdk-licenses: 'false'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Install project dependencies
         working-directory: extracted/akram-wahas-water-project
         run: npm install --no-audit --no-fund
 
-      - name: Install Capacitor Android
+      - name: Install Capacitor
         working-directory: extracted/akram-wahas-water-project
         run: |
           npm install --no-save --no-audit --no-fund \
-            @capacitor/core@^7 \
-            @capacitor/cli@^7 \
-            @capacitor/android@^7
+            @capacitor/core @capacitor/cli @capacitor/android
 
       - name: TypeScript check
         working-directory: extracted/akram-wahas-water-project
@@ -104,11 +78,11 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npx cap add android
 
-      - name: Sync Android
+      - name: Sync Capacitor
         working-directory: extracted/akram-wahas-water-project
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Build Android APK
         working-directory: extracted/akram-wahas-water-project/android
         run: |
           chmod +x gradlew
@@ -122,6 +96,7 @@ jobs:
           APK="extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk"
 
           test -s "$APK"
+          echo "APK generated successfully:"
           ls -lh "$APK"
 
       - name: Upload APK
