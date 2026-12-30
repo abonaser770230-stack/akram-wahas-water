@@ -38,6 +38,16 @@ jobs:
           test -f "$PROJECT/package.json"
           test -f "$PROJECT/capacitor.config.json"
 
+      - name: Apply customer and invoice enhancements
+        working-directory: extracted/akram-wahas-water-project
+        run: |
+          set -euo pipefail
+          patch --batch -p1 < ../../akram-core.patch
+          convert public/icon.svg -resize 192x192 public/pwa-192x192.png
+          convert public/icon.svg -resize 512x512 public/pwa-512x512.png
+          convert public/icon.svg -resize 512x512 public/pwa-maskable-512x512.png
+          convert public/icon.svg -resize 180x180 public/apple-touch-icon.png
+
       - name: Upload source snapshot for implementation review
         uses: actions/upload-artifact@v4
         with:
@@ -96,6 +106,19 @@ jobs:
       - name: Sync Capacitor
         working-directory: extracted/akram-wahas-water-project
         run: npx cap sync android
+
+      - name: Apply branded Android launcher icon
+        working-directory: extracted/akram-wahas-water-project
+        run: |
+          set -euo pipefail
+          declare -A sizes=([mdpi]=48 [hdpi]=72 [xhdpi]=96 [xxhdpi]=144 [xxxhdpi]=192)
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            size="${sizes[$density]}"
+            mkdir -p "android/app/src/main/res/mipmap-$density"
+            convert public/icon.svg -resize "${size}x${size}" "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
+          done
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
       - name: Build Android APK
         working-directory: extracted/akram-wahas-water-project/android
