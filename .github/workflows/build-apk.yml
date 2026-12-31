@@ -117,7 +117,19 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npx cap add android
 
-      - name: Declare Android camera permission\n        working-directory: extracted/akram-wahas-water-project\n        run: |\n          set -euo pipefail\n          MANIFEST=android/app/src/main/AndroidManifest.xml\n          test -f \"$MANIFEST\"\n          if ! grep -q 'android.permission.CAMERA' \"$MANIFEST\"; then\n            sed -i '/<application/i\\    <uses-permission android:name=\"android.permission.CAMERA\" />' \"$MANIFEST\"\n          fi\n          grep -q 'android.permission.CAMERA' \"$MANIFEST\"\n\n      - name: Sync Capacitor\n        working-directory: extracted/akram-wahas-water-project
+      - name: Declare Android camera permission
+        working-directory: extracted/akram-wahas-water-project
+        run: |
+          set -euo pipefail
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          test -f "$MANIFEST"
+          if ! grep -q 'android.permission.CAMERA' "$MANIFEST"; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.CAMERA" />' "$MANIFEST"
+          fi
+          grep -q 'android.permission.CAMERA' "$MANIFEST"
+
+      - name: Sync Capacitor
+        working-directory: extracted/akram-wahas-water-project
         run: npx cap sync android
 
       - name: Apply branded Android launcher icon
