@@ -7,6 +7,7 @@ name: Build Akram Wahas Water APK
     branches:
       - main
       - feature/invoice-paper-image
+      - feature/camera-permission-app-icon
 
 concurrency:
   group: akram-wahas-water-apk-build
