@@ -51,6 +51,7 @@ jobs:
           node apply-security-receipt.mjs extracted/akram-wahas-water-project
           node apply-package-v2.mjs extracted/akram-wahas-water-project
           node apply-final.mjs extracted/akram-wahas-water-project
+          node apply-invoice.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           convert public/icon.svg -resize 192x192 public/pwa-192x192.png
           convert public/icon.svg -resize 512x512 public/pwa-512x512.png
