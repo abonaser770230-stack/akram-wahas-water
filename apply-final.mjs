@@ -51,12 +51,12 @@ add=add.replace("                              setSelectedCustomerId(c.id);\n   
 add=add.replace('        note: note.trim(),\n      });', '        note: note.trim(),\n        meterPhotoDataUrl: meterPhotoDataUrl || undefined,\n      });');
 add=add.replace("        setNewReadingInput('');\n        setPaidNowInput('0');", "        setNewReadingInput('');\n        setMeterPhotoDataUrl(null);\n        setPaidNowInput('0');");
 add=add.replace('          onAcceptReading={(val) => {\n            setNewReadingInput(val);', '          onAcceptReading={(val, photoDataUrl) => {\n            setNewReadingInput(val);\n            setMeterPhotoDataUrl(photoDataUrl);');
-const photoAnchor='''                  dir="ltr"
+const photoAnchor=`                  dir="ltr"
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">''';
-const photoReplacement='''                  dir="ltr"
+                <label className="block text-sm font-semibold text-slate-700 mb-1">`;
+const photoReplacement=`                  dir="ltr"
                 />
                 {meterPhotoDataUrl && (
                   <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2">
@@ -67,7 +67,7 @@ const photoReplacement='''                  dir="ltr"
                 )}
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">''';
+                <label className="block text-sm font-semibold text-slate-700 mb-1">`;
 if(!add.includes(photoAnchor)) throw new Error("reading photo UI anchor missing");
 add=add.replace(photoAnchor,photoReplacement);
 w('src/components/AddReadingView.tsx',add);
