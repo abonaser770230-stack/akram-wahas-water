@@ -36,4 +36,58 @@ let i=r('src/components/InvoiceModal.tsx');
 i=i.replace('            {/* Company Header */}','            <div className="flex justify-center mb-2 print:mb-1"><div className="h-[88px] w-[88px] rounded-full border-[3px] border-double border-[#0B6E99] text-[#0B6E99] flex flex-col items-center justify-center text-center px-2"><span className="text-[8px] font-extrabold">مشروع أكرم وهاس للمياه</span><span className="my-1 h-px w-12 bg-[#0B6E99]"/><span className="text-[9px] font-black">عنوان النقاء والأصالة</span><span className="text-[7px] mt-1">ختم رسمي</span></div></div>\n            {/* Company Header */}');
 i=i.replace('              {settings.companyAddress && (','              <p className="text-[10px] font-bold text-slate-700 mt-1">المدير: أكرم وهاس · 777906866</p>\n              {settings.companyAddress && (');
 w('src/components/InvoiceModal.tsx',i);
+
+// Keep the compressed meter photo with the committed reading record.
+let t=r('src/types.ts');
+t=t.replace('  voidedAt?: string;\n}', '  voidedAt?: string;\n  meterPhotoDataUrl?: string; // compressed evidence photo captured with this reading\n}');
+w('src/types.ts',t);
+
+let add=r('src/components/AddReadingView.tsx');
+add=add.replace('    note: string;\n  }) => Promise<{ok: boolean;', '    note: string;\n    meterPhotoDataUrl?: string;\n  }) => Promise<{ok: boolean;');
+add=add.replace("  const [scannerOpen, setScannerOpen] = useState(false);", "  const [scannerOpen, setScannerOpen] = useState(false);\n  const [meterPhotoDataUrl, setMeterPhotoDataUrl] = useState<string | null>(null);");
+add=add.replace("      setNewReadingInput('');\n      setPaidNowInput('0');", "      setNewReadingInput('');\n      setMeterPhotoDataUrl(null);\n      setPaidNowInput('0');");
+add=add.replace("                    setSelectedCustomerId('');\n                    setNewReadingInput('');", "                    setSelectedCustomerId('');\n                    setMeterPhotoDataUrl(null);\n                    setNewReadingInput('');");
+add=add.replace("                              setSelectedCustomerId(c.id);\n                              setNewReadingInput('');", "                              setSelectedCustomerId(c.id);\n                              setMeterPhotoDataUrl(null);\n                              setNewReadingInput('');");
+add=add.replace('        note: note.trim(),\n      });', '        note: note.trim(),\n        meterPhotoDataUrl: meterPhotoDataUrl || undefined,\n      });');
+add=add.replace("        setNewReadingInput('');\n        setPaidNowInput('0');", "        setNewReadingInput('');\n        setMeterPhotoDataUrl(null);\n        setPaidNowInput('0');");
+add=add.replace('          onAcceptReading={(val) => {\n            setNewReadingInput(val);', '          onAcceptReading={(val, photoDataUrl) => {\n            setNewReadingInput(val);\n            setMeterPhotoDataUrl(photoDataUrl);');
+const photoAnchor='''                  dir="ltr"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">''';
+const photoReplacement='''                  dir="ltr"
+                />
+                {meterPhotoDataUrl && (
+                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2">
+                    <img src={meterPhotoDataUrl} alt="صورة العداد المرفقة بالقراءة" className="h-12 w-16 rounded object-cover" />
+                    <span className="text-xs font-semibold text-emerald-800">ستُحفظ صورة العداد مع القراءة عند تأكيد الحفظ</span>
+                    <button type="button" onClick={() => setMeterPhotoDataUrl(null)} className="mr-auto text-xs font-bold text-red-700">إزالة</button>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">''';
+if(!add.includes(photoAnchor)) throw new Error("reading photo UI anchor missing");
+add=add.replace(photoAnchor,photoReplacement);
+w('src/components/AddReadingView.tsx',add);
+
+let app=r('src/App.tsx');
+app=app.replace('      note: string;\n    }): Promise<{ok: boolean; error?: string; reading?: Reading}> => {\n      const {customer, month, newReading, paidNow, note} = params;', '      note: string;\n      meterPhotoDataUrl?: string;\n    }): Promise<{ok: boolean; error?: string; reading?: Reading}> => {\n      const {customer, month, newReading, paidNow, note, meterPhotoDataUrl} = params;');
+app=app.replace('        totalPaidBeforeSnapshot: preview.totalPaidBefore,\n      };', '        totalPaidBeforeSnapshot: preview.totalPaidBefore,\n        ...(meterPhotoDataUrl ? {meterPhotoDataUrl} : {}),\n      };');
+w('src/App.tsx',app);
+
+let scan=r('src/components/MeterCameraScanner.tsx');
+scan=scan.replace('  onAcceptReading: (readingValue: string) => void;', '  onAcceptReading: (readingValue: string, photoDataUrl: string | null) => void;');
+scan=scan.replace("  const [inputError, setInputError] = useState('');", "  const [inputError, setInputError] = useState('');\n  const [meterMismatch, setMeterMismatch] = useState(false);");
+scan=scan.replace("    setInputError('');\n  };\n\n  const handleClose", "    setInputError('');\n    setMeterMismatch(false);\n  };\n\n  const handleClose");
+scan=scan.replace("    setReviewValue('');\n    setExtracting(true);", "    setReviewValue('');\n    setMeterMismatch(false);\n    setExtracting(true);");
+scan=scan.replace('if (result.meterNumber.replace(/\\s/g,"") !== meterNumber.replace(/\\s/g,"")) { setOcrError("رقم العداد في الصورة لا يطابق رقم العداد المحدد لهذا الزبون. لن نعتمد القراءة."); return; }', 'if (result.meterNumber.replace(/\\s/g,"") !== meterNumber.replace(/\\s/g,"")) { setMeterMismatch(true); setOcrError("رقم العداد في الصورة لا يطابق رقم العداد المحدد لهذا الزبون. أعد تصوير العداد الصحيح؛ لن يُسمح باعتماد هذه الصورة."); return; }');
+scan=scan.replace("  const handleAccept = () => {\n    const cleaned", "  const handleAccept = () => {\n    if (meterMismatch) { setInputError('لا يمكن اعتماد صورة لعداد لا يطابق رقم العداد المسجل للمشترك.'); return; }\n    const cleaned");
+scan=scan.replace('    onAcceptReading(String(num));', '    onAcceptReading(String(num), previewUrl);');
+scan=scan.replace('سيتم استخراج الرقم وعرضه عليك للمراجعة والتعديل قبل إدراجه في الفاتورة (لا يتم الحفظ تلقائياً).', 'سيتم استخراج الرقم وعرضه للمراجعة. عند اعتماد القراءة وحفظها ستُحفظ صورة العداد معها في سجل المشترك.');
+scan=scan.replace('                      onClick={handleAccept}\n                      className=', '                      onClick={handleAccept}\n                      disabled={meterMismatch}\n                      className=');
+scan=scan.replace('className="flex-1 min-h-[46px] rounded-xl bg-[#0B6E99] px-5 text-sm font-bold text-white hover:bg-[#085577] transition-colors inline-flex items-center justify-center gap-2"', 'className="flex-1 min-h-[46px] rounded-xl bg-[#0B6E99] px-5 text-sm font-bold text-white hover:bg-[#085577] transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"');
+w('src/components/MeterCameraScanner.tsx',scan);
+
 console.log('Applied final backup, OCR, seal and invoice changes.');
