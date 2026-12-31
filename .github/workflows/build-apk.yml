@@ -6,6 +6,7 @@ name: Build Akram Wahas Water APK
   push:
     branches:
       - main
+      - feature/invoice-paper-image
 
 concurrency:
   group: akram-wahas-water-apk-build
