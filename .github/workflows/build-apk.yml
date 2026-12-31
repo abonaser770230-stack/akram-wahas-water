@@ -53,11 +53,13 @@ jobs:
           node apply-package-v2.mjs extracted/akram-wahas-water-project
           node apply-final.mjs extracted/akram-wahas-water-project
           node apply-invoice.mjs extracted/akram-wahas-water-project
+          node apply-camera-startup.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
-          convert public/icon.svg -resize 192x192 public/pwa-192x192.png
-          convert public/icon.svg -resize 512x512 public/pwa-512x512.png
-          convert public/icon.svg -resize 512x512 public/pwa-maskable-512x512.png
-          convert public/icon.svg -resize 180x180 public/apple-touch-icon.png
+          cp "$GITHUB_WORKSPACE/app-icon.webp" public/app-icon.webp
+          convert public/app-icon.webp -resize 192x192 public/pwa-192x192.png
+          convert public/app-icon.webp -resize 512x512 public/pwa-512x512.png
+          convert public/app-icon.webp -resize 512x512 public/pwa-maskable-512x512.png
+          convert public/app-icon.webp -resize 180x180 public/apple-touch-icon.png
 
       - name: Upload source snapshot for implementation review
         uses: actions/upload-artifact@v4
@@ -114,8 +116,7 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npx cap add android
 
-      - name: Sync Capacitor
-        working-directory: extracted/akram-wahas-water-project
+      - name: Declare Android camera permission\n        working-directory: extracted/akram-wahas-water-project\n        run: |\n          set -euo pipefail\n          MANIFEST=android/app/src/main/AndroidManifest.xml\n          test -f \"$MANIFEST\"\n          if ! grep -q 'android.permission.CAMERA' \"$MANIFEST\"; then\n            sed -i '/<application/i\\    <uses-permission android:name=\"android.permission.CAMERA\" />' \"$MANIFEST\"\n          fi\n          grep -q 'android.permission.CAMERA' \"$MANIFEST\"\n\n      - name: Sync Capacitor\n        working-directory: extracted/akram-wahas-water-project
         run: npx cap sync android
 
       - name: Apply branded Android launcher icon
@@ -126,7 +127,7 @@ jobs:
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             size="${sizes[$density]}"
             mkdir -p "android/app/src/main/res/mipmap-$density"
-            convert public/icon.svg -resize "${size}x${size}" "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            convert public/app-icon.webp -resize "${size}x${size}" "android/app/src/main/res/mipmap-$density/ic_launcher.png"
             cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
           done
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
