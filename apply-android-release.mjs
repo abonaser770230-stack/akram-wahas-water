@@ -7,9 +7,9 @@ if (!Number.isSafeInteger(runNumber) || runNumber < 1) throw new Error('Invalid 
 const gradlePath = path.join(root, 'android/app/build.gradle');
 let gradle = fs.readFileSync(gradlePath, 'utf8');
 if (!gradle.includes(appId)) throw new Error('Android applicationId does not match the existing app identity; refusing to build an incompatible package.');
-if (!/versionCode\\s+\\d+/.test(gradle) || !/versionName\\s+["'][^"']+["']/.test(gradle)) throw new Error('Could not locate Android versionCode/versionName in app/build.gradle');
-gradle = gradle.replace(/versionCode\\s+\\d+/, 'versionCode ' + runNumber);
-gradle = gradle.replace(/versionName\\s+["'][^"']+["']/, 'versionName "1.0.' + runNumber + '"');
+if (!/versionCode\s+\d+/.test(gradle) || !/versionName\s+["'][^"']+["']/.test(gradle)) throw new Error('Could not locate Android versionCode/versionName in app/build.gradle');
+gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode ' + runNumber);
+gradle = gradle.replace(/versionName\s+["'][^"']+["']/, 'versionName "1.0.' + runNumber + '"');
 const keyBase64 = process.env.ANDROID_KEYSTORE_BASE64;
 const storePassword = process.env.ANDROID_KEYSTORE_PASSWORD;
 const keyAlias = process.env.ANDROID_KEY_ALIAS;
@@ -33,19 +33,19 @@ if (hasAllSigningSecrets) {
       '    }',
       '',
       '    buildTypes {',
-    ].join('\\n');
+    ].join('\n');
     if (!gradle.includes('buildTypes {')) throw new Error('Could not find Android buildTypes block');
     gradle = gradle.replace('buildTypes {', block);
   }
   // Attach the release signing config only to buildTypes.release, never signingConfigs.release.
-  const releaseBuildType = /(\\bbuildTypes\\s*\\{[\\s\\S]*?\\brelease\\s*\\{)/;
+  const releaseBuildType = /(\bbuildTypes\s*\{[\s\S]*?\brelease\s*\{)/;
   const match = gradle.match(releaseBuildType);
   if (!match) throw new Error('Could not find buildTypes.release block');
   const releaseStart = match.index + match[0].length;
-  const nextBuildType = gradle.indexOf('\\n        }', releaseStart);
+  const nextBuildType = gradle.indexOf('\n        }', releaseStart);
   const releaseSection = gradle.slice(releaseStart, nextBuildType === -1 ? undefined : nextBuildType);
-  if (!/signingConfig\\s+signingConfigs\\.release/.test(releaseSection)) {
-    gradle = gradle.slice(0, releaseStart) + '\\n            signingConfig signingConfigs.release' + gradle.slice(releaseStart);
+  if (!/signingConfig\s+signingConfigs\.release/.test(releaseSection)) {
+    gradle = gradle.slice(0, releaseStart) + '\n            signingConfig signingConfigs.release' + gradle.slice(releaseStart);
   }
   console.log('Stable release signing configured from protected GitHub Actions secrets.');
 } else {
