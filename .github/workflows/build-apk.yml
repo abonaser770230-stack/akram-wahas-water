@@ -15,6 +15,7 @@ name: Build Akram Wahas Water APK
       - fix/invoice-number-overlay-mask
       - fix/local-only-meter-ocr
       - feature/manager-meter-code
+      - perf/reduce-apk-size-arm-abis
 
 concurrency:
   group: akram-wahas-water-apk-build-update-ready
