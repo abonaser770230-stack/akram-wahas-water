@@ -9,6 +9,7 @@ name: Build Akram Wahas Water APK
       - feature/invoice-paper-image
       - feature/camera-permission-app-icon
       - feature/accounting-subscription-invoice
+      - feature/offline-meter-camera
 
 concurrency:
   group: akram-wahas-water-apk-build
@@ -106,6 +107,9 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund \
             @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Configure bundled offline ML Kit model
+        run: node apply-mlkit-bundled.mjs extracted/akram-wahas-water-project
 
       - name: TypeScript check
         working-directory: extracted/akram-wahas-water-project
