@@ -65,13 +65,13 @@ patch('src/components/SettingsView.tsx','  const handleRunTest = () => {',`  con
   };
 
   const handleRunTest = () => {`,'generate recovery handler');
-const anchor='''        <form onSubmit={(e) => void handleSavePattern(e)} className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
+const anchor=`        <form onSubmit={(e) => void handleSavePattern(e)} className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">
           <h2 className="text-base font-extrabold text-slate-900">إعداد نمط القفل</h2>
           <p className="text-xs text-slate-500">أدخل ترتيب نقاط من 4 إلى 9 أرقام مختلفة (1 إلى 9)، ويلزم رمز PIN الحالي للتغيير.</p>
           <input type="password" inputMode="numeric" value={patternValue} onChange={(e) => setPatternValue(e.target.value.replace(/[^1-9]/g, "").slice(0,9))} placeholder="مثال: 13579" className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-center font-bold tracking-widest" dir="ltr" />
           <input type="password" inputMode="numeric" value={confirmPattern} onChange={(e) => setConfirmPattern(e.target.value.replace(/[^1-9]/g, "").slice(0,9))} placeholder="تأكيد النمط" className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-center font-bold tracking-widest" dir="ltr" />
           <button type="submit" disabled={savingPin} className="min-h-[44px] w-full rounded-xl bg-[#087E8B] text-white text-sm font-bold">حفظ وتفعيل النمط</button>
-        </form>''';
+        </form>`;
 const add=anchor+'''
         <section className="lg:col-span-12 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6 space-y-3">
           <h2 className="text-base font-extrabold text-amber-950">مفتاح استرداد القفل الآمن</h2>
