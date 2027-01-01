@@ -67,10 +67,10 @@ write('src/index.css',css);
 
 let readme=read('README.md');
 readme=readme.replace('سعر 500','سعر 800');
-readme=readme.replace(/# أضف GEMINI_API_KEY[^\\n]*\\n/,'');
-readme=readme.replace(/- دعم `VITE_OCR_API_BASE_URL`[^\\n]*\\n/,'');
-readme=readme.replace(/ملاحظة: هذه التعديلات المصدرية لم تحصل[\\s\\S]*?لا يعادل فحص الأنواع أو اختبار التطبيق\\.\\n/,'');
-readme += '\\n\\n## ملاحظات التشغيل الحالية\\n- سعر وحدة المياه الافتراضي 800 ريال يمني وقابل للتعديل من الإعدادات.\\n- لا توجد رسوم اشتراك شهري في النسخة الحالية.\\n- التعرف على القراءة يعمل محلياً على Android عبر ML Kit؛ والويب يتيح الإدخال اليدوي.\\n- راجع القراءة المستخرجة ورقم العداد قبل الحفظ.\\n- الطباعة المستهدفة A6 أفقي، ويلزم التحقق من القياس على الطابعة الفعلية.\\n';
+readme=readme.replace(/# أضف GEMINI_API_KEY[^\n]*\n/,'');
+readme=readme.replace(/- دعم `VITE_OCR_API_BASE_URL`[^\n]*\n/,'');
+readme=readme.replace(/ملاحظة: هذه التعديلات المصدرية لم تحصل[\s\S]*?لا يعادل فحص الأنواع أو اختبار التطبيق\.\n/,'');
+readme += '\n\n## ملاحظات التشغيل الحالية\n- سعر وحدة المياه الافتراضي 800 ريال يمني وقابل للتعديل من الإعدادات.\n- لا توجد رسوم اشتراك شهري في النسخة الحالية.\n- التعرف على القراءة يعمل محلياً على Android عبر ML Kit؛ والويب يتيح الإدخال اليدوي.\n- راجع القراءة المستخرجة ورقم العداد قبل الحفظ.\n- الطباعة المستهدفة A6 أفقي، ويلزم التحقق من القياس على الطابعة الفعلية.\n';
 write('README.md',readme);
 write('BUILD_ANDROID_APK.md', [
 '# بناء تطبيق أكرم وهاس للمياه على Android',
@@ -105,10 +105,8 @@ write('BUILD_ANDROID_APK.md', [
 '- يجب اختبار OCR على صور عدادات حقيقية، والتحقق من القراءة يدوياً قبل اعتمادها.',
 '- نجاح البناء الآلي لا يغني عن اختبار تثبيت التطبيق واستخدام الكاميرا والطباعة على هاتف فعلي.',
 ''
-].join('\\n'));
+].join('\n'));
 let metadata=JSON.parse(read('metadata.json'));
 metadata.majorCapabilities=[];
-write('metadata.json',JSON.stringify(metadata,null,2)+'\\n');
-readme += '\n\n## ملاحظات التشغيل الحالية\n- سعر وحدة المياه الافتراضي 800 ريال يمني وقابل للتعديل.\n- لا توجد رسوم اشتراك شهري في النسخة الحالية.\n- OCR يعمل محلياً على Android عبر ML Kit؛ والويب يتيح الإدخال اليدوي بعد مراجعة الصورة.\n- يجب مراجعة القراءة المستخرجة ومقارنتها بشاشة العداد قبل الحفظ.\n- الفاتورة تستهدف الطباعة A6 أفقياً، ويلزم اختبار المقاس على الطابعة الفعلية.\n';
-write('README.md',readme);
+write('metadata.json',JSON.stringify(metadata,null,2)+'\n');
 console.log('Applied OCR validation, serial mismatch blocking, A6 print corrections and regression tests.');
