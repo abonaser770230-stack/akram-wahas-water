@@ -108,6 +108,10 @@ if(!storage.includes('export async function reserveNextDocumentNumber(')){
  }
 }
 replace('src/App.tsx',
+"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments), ...state.payments]),",
+"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),",
+'clean standalone receipt number expression');
+replace('src/App.tsx',
 "  replaceAllInIDB,\n} from './db/storage';",
 "  replaceAllInIDB,\n  reserveNextDocumentNumber,\n} from './db/storage';",
 'import durable reservation');
