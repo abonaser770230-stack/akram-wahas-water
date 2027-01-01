@@ -18,6 +18,7 @@ name: Build Akram Wahas Water APK
       - fix/android-release-signing-gradle
       - feature/manager-meter-code
       - perf/reduce-apk-size-arm-abis
+      - fix/ocr-invoice-print-quality-2027-01-02
 
 # Durable independent numbering and accounting regression verification (v2).
 
@@ -76,6 +77,7 @@ jobs:
           node apply-local-ocr-only.mjs extracted/akram-wahas-water-project
           node apply-manager-meter-code.mjs extracted/akram-wahas-water-project
           node apply-numbering-integrity.mjs extracted/akram-wahas-water-project
+          node apply-ocr-invoice-quality.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           cp "$GITHUB_WORKSPACE/app-icon.webp" public/app-icon.webp
           convert public/app-icon.webp -resize 192x192 public/pwa-192x192.png
