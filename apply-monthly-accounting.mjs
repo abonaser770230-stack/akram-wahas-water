@@ -11,7 +11,16 @@ patch('src/types.ts', '  unitPrice: number;\n  oldBalance: number;', '  unitPric
 patch('src/types.ts', '  unitPrice: number;\n  companyPhone: string;', '  unitPrice: number;\n  monthlySubscriptionAmount?: number;\n  companyPhone: string;', 'settings subscription');
 patch('src/db/storage.ts', '  unitPrice: 500,', '  unitPrice: 800,\n  monthlySubscriptionAmount: 0,', 'default tariff');
 patch('src/db/storage.ts', '  // Daily automatic backup when opening the app on a new day (only if configured and has data)', "  // Migrate former default tariff to 800 YER. Historical readings retain their snapshots.\n  if (state.settings.unitPrice === 500) {\n    state = {...state, settings: {...state.settings, unitPrice: 800}};\n    await putStateStores(state, ['settings']);\n  }\n\n  // Daily automatic backup when opening the app on a new day (only if configured and has data)", 'tariff migration');
-const oldNumberFn = "export function generateInvoiceNumber(existingCount: number): string {\n  const now = new Date();\n  const y = String(now.getFullYear()).slice(-2);\n  const m = String(now.getMonth() + 1).padStart(2, '0');\n  const seq = String(existingCount + 1).padStart(4, '0');\n  return 'AW-' + y + m + '-' + seq;\n}\n";
+const tick = String.fromCharCode(96);
+const oldNumberFn = [
+  "export function generateInvoiceNumber(existingCount: number): string {",
+  "  const now = new Date();",
+  "  const y = String(now.getFullYear()).slice(-2);",
+  "  const m = String(now.getMonth() + 1).padStart(2, '0');",
+  "  const seq = String(existingCount + 1).padStart(4, '0');",
+  "  return " + tick + "AW-${y}${m}-${seq}" + tick + ";",
+  "}"
+].join("\n") + "\n";
 const newNumberFn = oldNumberFn + "\nexport function generateNextInvoiceNumber(records: Array<{invoiceNumber?: string | null}>): string {\n  const now = new Date();\n  const y = String(now.getFullYear()).slice(-2);\n  const m = String(now.getMonth() + 1).padStart(2, '0');\n  const maxSequence = records.reduce((max, record) => {\n    const match = String(record.invoiceNumber || '').match(/-(\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, 0);\n  return 'AW-' + y + m + '-' + String(maxSequence + 1).padStart(4, '0');\n}\n";
 patch('src/utils/format.ts', oldNumberFn, newNumberFn, 'sequential invoice number');
 patch('src/db/accounting.ts', '    .reduce((sum, r) => sum + (Number(r.consumption) || 0) * (Number(r.unitPrice) || 0), 0);', '    .reduce((sum, r) => sum + (Number(r.consumption) || 0) * (Number(r.unitPrice) || 0) + (Number(r.monthlySubscriptionAmount) || 0), 0);', 'customer charges');
