@@ -45,6 +45,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
   const invoiceRef = useRef<HTMLDivElement>(null);
   const [savingImage, setSavingImage] = useState(false);
   const [imageMessage, setImageMessage] = useState('');
+  const [printedAt, setPrintedAt] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -65,9 +66,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
 
   const handlePrint = () => {
     const oldTitle = document.title;
+    setPrintedAt(new Intl.DateTimeFormat('ar-YE', {dateStyle: 'short', timeStyle: 'short'}).format(new Date()));
     document.title = `فاتورة_${customer.fullName}_${reading.invoiceNumber || ''}`;
-    window.print();
-    window.setTimeout(() => { document.title = oldTitle; }, 400);
+    window.setTimeout(() => {
+      window.print();
+      window.setTimeout(() => { document.title = oldTitle; }, 400);
+    }, 100);
   };
 
   const handleSaveImage = async () => {
@@ -133,8 +137,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
         </div>
         <div className="p-2 sm:p-4 bg-slate-100 print:bg-white">
           <div ref={invoiceRef} className="invoice-paper mx-auto bg-white" style={paperStyle} dir="rtl">
-            <div style={{...fieldStyle, left: '23.5%', width: '13.5%', top: '8.4%', height: '5.3%', fontSize: 'clamp(10px, 1.05vw, 15px)'}}>
-              {formatArabicDate(reading.date)}
+            <div style={{...fieldStyle, left: '23.5%', width: '13.5%', top: '8.0%', height: '6.2%', flexDirection: 'column', gap: '2px', fontSize: 'clamp(10px, 1.05vw, 15px)'}}>
+              <span>{formatArabicDate(reading.date)}</span>
+              {printedAt && <span style={{fontSize: 'clamp(7px, 0.72vw, 10px)', fontWeight: 700}}>طباعة: {printedAt}</span>}
             </div>
             <div style={{...fieldStyle, left: '19.2%', width: '9.2%', top: '15.2%', height: '5.7%', color: '#c7353b', fontSize: 'clamp(17px, 2.15vw, 31px)', letterSpacing: '0.12em', direction: 'ltr'}}>
               {reading.invoiceNumber || '—'}
