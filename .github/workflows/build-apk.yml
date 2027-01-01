@@ -18,7 +18,7 @@ name: Build Akram Wahas Water APK
       - feature/manager-meter-code
       - perf/reduce-apk-size-arm-abis
 
-# Durable independent numbering and accounting regression verification.
+# Durable independent numbering and accounting regression verification (v2).
 
 concurrency:
   group: akram-wahas-water-apk-build-update-ready
