@@ -10,7 +10,7 @@ const utility = [
 "const onlyDigits = (s: string) => normalizeDigits(s).replace(/\\D/g, '');",
 "export function parseMeterOcrText(rawText: string, expectedMeter: string, previousReading: number): MeterOcrParseResult {",
 "  const expected = onlyDigits(expectedMeter);",
-"  const rows = normalizeDigits(rawText).split(/\\r?\\n/).map(line => ({ line, tokens: line.match(/\\d+(?:[.,]\\d+)?/g) || [], serial: /(?:رقم\\s*(?:العداد)?|عداد|meter\\s*(?:no|number)?|serial|s\\/n)/i.test(line) }));",
+"  const rows = normalizeDigits(rawText).split(/\\r?\\n/).map(line => ({ line, tokens: line.match(/\\d+(?:[.,]\\d+)?/g) || [], serial: /(?:رقم\\s*العداد|meter\\s*(?:no|number)|serial|s\\/n)/i.test(line) }));",
 "  const meterMatched = Boolean(expected && rows.some(row => row.tokens.some(token => onlyDigits(token) === expected)));",
 "  const serialCandidates = rows.filter(row => row.serial).flatMap(row => row.tokens.map(onlyDigits));",
 "  const meterMismatch = Boolean(expected && !meterMatched && serialCandidates.some(n => n.length >= Math.max(2, expected.length - 1) && n.length <= expected.length + 1));",
