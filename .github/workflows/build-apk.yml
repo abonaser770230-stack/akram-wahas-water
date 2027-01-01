@@ -10,6 +10,7 @@ name: Build Akram Wahas Water APK
       - feature/camera-permission-app-icon
       - feature/accounting-subscription-invoice
       - feature/offline-meter-camera
+      - feature/exact-invoice-paper-0151
 
 concurrency:
   group: akram-wahas-water-apk-build
