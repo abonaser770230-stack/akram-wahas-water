@@ -137,10 +137,10 @@ patch('src/components/CustomersView.tsx',
 '                        <RefreshCw className="h-4 w-4" />\n                      </button>',
 '                        <RefreshCw className="h-4 w-4" />\n                      </button>}',
 'conditional replace action');
-patch('src/components/CustomersView.tsx',
-'                        onClick={() => onOpenReplaceMeter(c)\\n                        title="استبدال عداد"',
-'                        onClick={() => onOpenReplaceMeter(c)}\\n                        title="استبدال عداد"',
-'close replacement action handler');
+const customerViewPath = path.join(root, 'src/components/CustomersView.tsx');
+let customerViewSource = fs.readFileSync(customerViewPath, 'utf8');
+customerViewSource = customerViewSource.replace(/onClick=\\{\\(\\) => onOpenReplaceMeter\\(c\\)(?!\\})/g, 'onClick={() => onOpenReplaceMeter(c)}');
+fs.writeFileSync(customerViewPath, customerViewSource);
 patch('src/components/AddReadingView.tsx',
 '    const list = state.customers.filter((c) => {\n      if (!q) return true;',
 '    const list = state.customers.filter((c) => {\n      if (c.meterAssigned === false || c.archivedAt) return false;\n      if (!q) return true;',
