@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const root=path.resolve(process.argv[2]||'.');
+const dialogSource=path.resolve('src/components/MeterTransferModal.tsx');
+if(fs.existsSync(dialogSource)) fs.copyFileSync(dialogSource,path.join(root,'src/components/MeterTransferModal.tsx'));
 function patch(file,before,after,label){const p=path.join(root,file);let s=fs.readFileSync(p,'utf8');if(s.includes(after))return;if(!s.includes(before))throw new Error('Missing meter-transfer patch '+file+': '+label);fs.writeFileSync(p,s.replace(before,after));}
 patch('src/types.ts','  meterNumber: string;\n  openingReading: number;','  meterNumber: string;\n  managerMeterCode?: string; // private manager-only identifier; never used for OCR or invoices\n  openingReading: number;','manager-only meter code');
 patch('src/components/CustomersView.tsx',"  const [meterNumber, setMeterNumber] = useState('');\n  const [openingReading, setOpeningReading] = useState('0');","  const [meterNumber, setMeterNumber] = useState('');\n  const [managerMeterCode, setManagerMeterCode] = useState('');\n  const [openingReading, setOpeningReading] = useState('0');",'manager code state');
