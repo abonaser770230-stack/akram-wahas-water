@@ -13,7 +13,7 @@ name: Build Akram Wahas Water APK
       - feature/premium-water-ui-clean
 
 concurrency:
-  group: akram-wahas-water-apk-build
+  group: akram-wahas-water-apk-build-update-ready
   cancel-in-progress: true
 
 permissions:
