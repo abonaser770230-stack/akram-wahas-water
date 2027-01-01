@@ -155,6 +155,7 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npx cap sync android
 
+      # Keep only ARM phone ABIs to reduce the downloadable APK size.
       - name: Limit native APK ABIs to Android phones
         working-directory: extracted/akram-wahas-water-project
         shell: bash
