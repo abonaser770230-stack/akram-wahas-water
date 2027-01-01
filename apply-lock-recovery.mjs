@@ -72,7 +72,7 @@ const anchor=`        <form onSubmit={(e) => void handleSavePattern(e)} classNam
           <input type="password" inputMode="numeric" value={confirmPattern} onChange={(e) => setConfirmPattern(e.target.value.replace(/[^1-9]/g, "").slice(0,9))} placeholder="تأكيد النمط" className="w-full min-h-[44px] rounded-xl border border-slate-300 px-3 text-center font-bold tracking-widest" dir="ltr" />
           <button type="submit" disabled={savingPin} className="min-h-[44px] w-full rounded-xl bg-[#087E8B] text-white text-sm font-bold">حفظ وتفعيل النمط</button>
         </form>`;
-const add=anchor+'''
+const add=anchor+`
         <section className="lg:col-span-12 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6 space-y-3">
           <h2 className="text-base font-extrabold text-amber-950">مفتاح استرداد القفل الآمن</h2>
           <p className="text-xs leading-6 text-amber-900">أنشئ مفتاحاً عشوائياً خاصاً بك من 32 خانة. يُحفظ بصمة مشفرة فقط، ويُعرض المفتاح مرة واحدة. اكتبه في مكان آمن خارج الهاتف ولا تشاركه مع أحد.</p>
@@ -82,6 +82,6 @@ const add=anchor+'''
           </div>
           {recoveryCode && <div className="rounded-xl border border-amber-300 bg-white p-3"><p className="text-xs font-bold text-amber-900">احفظ هذا المفتاح الآن. لن يمكن استرجاعه من التطبيق بعد إغلاق هذه الصفحة:</p><p dir="ltr" className="mt-2 break-all select-all text-center font-mono text-lg font-extrabold tracking-wider text-slate-900">{recoveryCode}</p></div>}
           {settings.managerRecoveryHash && !recoveryCode && <p className="text-xs font-semibold text-emerald-800">تم إعداد مفتاح استرداد. لا يمكن عرض المفتاح المحفوظ؛ يمكنك إنشاء مفتاح جديد بعد تأكيد PIN الحالي.</p>}
-        </section>''';
+        </section>`;
 patch('src/components/SettingsView.tsx',anchor,add,'recovery key settings card');
 console.log('Replaced public hard-coded recovery bypass with one-time random 128-bit recovery key.');
