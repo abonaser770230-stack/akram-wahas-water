@@ -14,7 +14,7 @@ const helper=[
 "import type {Customer} from '../types';",
 "export function mergeCustomerEditPreservingMeterOwnership(existing: Customer, updates: Omit<Customer, 'id' | 'createdAt'>): Customer {",
 " const transferred = existing.meterAssigned === false;",
-" return {...existing, ...updates, meterNumber: transferred ? existing.meterNumber : updates.meterNumber, managerMeterCode: transferred ? undefined : updates.managerMeterCode, openingReading: transferred ? existing.openingReading : updates.openingReading, meterAssigned: existing.meterAssigned, meterTransferredAt: existing.meterTransferredAt, meterTransfer: existing.meterTransfer};",
+" return {...existing, ...updates, meterNumber: transferred ? existing.meterNumber : updates.meterNumber, managerMeterCode: transferred ? undefined : updates.managerMeterCode, openingReading: transferred ? existing.openingReading : updates.openingReading, openingBalance: transferred ? existing.openingBalance : updates.openingBalance, meterAssigned: existing.meterAssigned, meterTransferredAt: existing.meterTransferredAt, meterTransfer: existing.meterTransfer};",
 "}",""
 ].join('\n');
 const helperPath=path.join(root,'src/db/meter-transfer.ts');if(!fs.existsSync(helperPath))fs.writeFileSync(helperPath,helper);
@@ -139,7 +139,7 @@ const testSource=[
 "import type {Customer} from '../src/types';",
 "import {mergeCustomerEditPreservingMeterOwnership} from '../src/db/meter-transfer';",
 "const old: Customer = {id:'old',fullName:'السابق',phone:'',address:'',meterNumber:'M1',openingReading:100,openingBalance:45000,status:'stopped',createdAt:'2026-01-01',note:'',meterAssigned:false,meterTransferredAt:'2027-01-01',meterTransfer:{id:'t1',fromCustomerId:'old',toCustomerId:'new',transferredAt:'2027-01-01',meterNumber:'M1',closingReading:150,openingReading:20,previousBalance:45000,note:''}};",
-"test('former owner edits cannot change meter, opening reading or transfer history',()=>{const next=mergeCustomerEditPreservingMeterOwnership(old,{fullName:'اسم جديد',phone:'777',address:'',meterNumber:'M2',openingReading:999,openingBalance:45000,status:'active',note:'',managerMeterCode:'LEAK'});assert.equal(next.fullName,'اسم جديد');assert.equal(next.meterNumber,'M1');assert.equal(next.openingReading,100);assert.equal(next.meterAssigned,false);assert.equal(next.managerMeterCode,undefined);assert.equal(next.meterTransfer?.id,'t1');});",
+"test('former owner edits cannot change meter, opening reading or transfer history',()=>{const next=mergeCustomerEditPreservingMeterOwnership(old,{fullName:'اسم جديد',phone:'777',address:'',meterNumber:'M2',openingReading:999,openingBalance:45000,status:'active',note:'',managerMeterCode:'LEAK'});assert.equal(next.fullName,'اسم جديد');assert.equal(next.meterNumber,'M1');assert.equal(next.openingReading,100);assert.equal(next.openingBalance,45000);assert.equal(next.meterAssigned,false);assert.equal(next.managerMeterCode,undefined);assert.equal(next.meterTransfer?.id,'t1');});",
 ""
 ].join('\n');
 const testPath=path.join(root,'tests/meter-transfer.test.ts');if(!fs.existsSync(testPath))fs.writeFileSync(testPath,testSource);
