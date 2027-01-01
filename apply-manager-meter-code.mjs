@@ -61,7 +61,7 @@ patch('src/App.tsx',
 patch('src/db/storage.ts','const DB_VERSION = 1;','const DB_VERSION = 2;','database version');
 patch('src/db/storage.ts',
 "        if (!db.objectStoreNames.contains('customers')) {\n          const store = db.createObjectStore('customers', {keyPath: 'id'});\n          store.createIndex('meterNumber', 'meterNumber', {unique: true});\n        }",
-"        if (!db.objectStoreNames.contains('customers')) {\n          const store = db.createObjectStore('customers', {keyPath: 'id'});\n          store.createIndex('meterNumber', 'meterNumber', {unique: false});\n        } else {\n          const store = request.transaction.objectStore('customers');\n          if (store.indexNames.contains('meterNumber') && store.index('meterNumber').unique) store.deleteIndex('meterNumber');\n          if (!store.indexNames.contains('meterNumber')) store.createIndex('meterNumber', 'meterNumber', {unique: false});\n        }",
+"        if (!db.objectStoreNames.contains('customers')) {\n          const store = db.createObjectStore('customers', {keyPath: 'id'});\n          store.createIndex('meterNumber', 'meterNumber', {unique: false});\n        } else {\n          const store = request.transaction!.objectStore('customers');\n          if (store.indexNames.contains('meterNumber') && store.index('meterNumber').unique) store.deleteIndex('meterNumber');\n          if (!store.indexNames.contains('meterNumber')) store.createIndex('meterNumber', 'meterNumber', {unique: false});\n        }",
 'non-unique meter index');
 patch('src/db/storage.ts',
 '    customerMapById.set(c.id, c);\n    customerIdByMeter.set(c.meterNumber.trim(), c.id);',
