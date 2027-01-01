@@ -1,26 +1,16 @@
 import fs from 'node:fs';
-const root=process.argv[2]||'.';
-const p=root+'/src/App.tsx';
-let s=fs.readFileSync(p,'utf8');
-const marker="export default function App() {";
-if(!s.includes(marker)) throw new Error('App entry point not found; camera permission patch stopped.');
-if(s.includes('startupCameraPermissionRequest')) throw new Error('Camera startup permission is already configured.');
-s=s.replace(marker, marker+`
-  // Request camera access immediately when the app opens; release the stream until the user scans a meter.
-  useEffect(() => {
-    let cancelled = false;
-    const requestCameraPermission = async () => {
-      if (!navigator.mediaDevices?.getUserMedia) return;
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
-        stream.getTracks().forEach(track => track.stop());
-      } catch (error) {
-        if (!cancelled) console.info('Camera permission was not granted or is unavailable.', error);
-      }
-    };
-    void requestCameraPermission();
-    return () => { cancelled = true; };
-  }, []);
-`);
-fs.writeFileSync(p,s);
-console.log('Startup camera permission request added.');
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const repo=path.dirname(fileURLToPath(import.meta.url));
+const project=path.resolve(process.argv[2]||'.');
+const source=path.join(repo,'camera-template/MeterCameraScanner.tsx');
+const target=path.join(project,'src/components/MeterCameraScanner.tsx');
+const packagePath=path.join(project,'package.json');
+for(const f of [source,target,packagePath]) if(!fs.existsSync(f)) throw new Error('Required camera source missing: '+f);
+fs.copyFileSync(source,target);
+const pkg=JSON.parse(fs.readFileSync(packagePath,'utf8'));
+pkg.dependencies||={};
+pkg.dependencies['@capacitor-community/camera-preview']='7.0.5';
+pkg.dependencies['@pantrist/capacitor-plugin-ml-kit-text-recognition']='7.0.0';
+fs.writeFileSync(packagePath,JSON.stringify(pkg,null,2)+'\n');
+console.log('Live camera and native ML Kit scanner applied; camera starts only when the scanner is opened.');
