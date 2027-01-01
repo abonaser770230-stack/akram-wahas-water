@@ -34,7 +34,8 @@ const tests = [
 "test('normalizes Arabic digits and matches the meter', () => { const r=parseMeterOcrText('رقم العداد: ١٢٣٤\\nالقراءة: ١٥٦٧','1234',1200); assert.equal(r.meterMatched,true); assert.equal(r.reading,'1567'); });",
 "test('rejects lower-than-previous candidates', () => { const r=parseMeterOcrText('القراءة\\n120\\n150','9999',130); assert.equal(r.reading,'150'); });",
 "test('blocks a clearly labelled different meter', () => { const r=parseMeterOcrText('رقم العداد: 7788\\nالقراءة: 450','1234',400); assert.equal(r.meterMismatch,true); assert.equal(r.reading,null); });",
-"test('does not use the registered serial as the reading', () => { const r=parseMeterOcrText('1234\\nقراءة العداد\\n1400','1234',1300); assert.equal(r.reading,'1400'); });",\n"test('extracts a reading when serial and reading share a line', () => { const r=parseMeterOcrText('رقم العداد: 1234 القراءة: 1450','1234',1400); assert.equal(r.meterMatched,true); assert.equal(r.reading,'1450'); });"
+"test('does not use the registered serial as the reading', () => { const r=parseMeterOcrText('1234\\nقراءة العداد\\n1400','1234',1300); assert.equal(r.reading,'1400'); });",
+"test('extracts a reading when serial and reading share a line', () => { const r=parseMeterOcrText('رقم العداد: 1234 القراءة: 1450','1234',1400); assert.equal(r.meterMatched,true); assert.equal(r.reading,'1450'); });"
 ].join('\n');
 write('tests/meter-ocr.test.ts', tests);
 
