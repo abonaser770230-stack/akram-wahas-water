@@ -10,9 +10,10 @@ name: Build Akram Wahas Water APK
       - feature/camera-permission-app-icon
       - feature/accounting-subscription-invoice
       - feature/offline-meter-camera
+      - feature/premium-water-ui-clean
 
 concurrency:
-  group: akram-wahas-water-apk-build
+  group: akram-wahas-water-apk-build-update-ready
   cancel-in-progress: true
 
 permissions:
@@ -58,6 +59,10 @@ jobs:
           node apply-invoice.mjs extracted/akram-wahas-water-project
           node apply-camera-startup.mjs extracted/akram-wahas-water-project
           node apply-monthly-accounting.mjs extracted/akram-wahas-water-project
+          node apply-design.mjs extracted/akram-wahas-water-project
+          node apply-brand-update.mjs extracted/akram-wahas-water-project
+          node apply-accounting-integrity.mjs extracted/akram-wahas-water-project
+          node apply-lock-recovery.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           cp "$GITHUB_WORKSPACE/app-icon.webp" public/app-icon.webp
           convert public/app-icon.webp -resize 192x192 public/pwa-192x192.png
@@ -115,6 +120,10 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npm run lint
 
+      - name: Accounting regression tests
+        working-directory: extracted/akram-wahas-water-project
+        run: npm test
+
       - name: Build web application
         working-directory: extracted/akram-wahas-water-project
         run: npm run build
@@ -138,6 +147,30 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npx cap sync android
 
+      - name: Detect Android release signing configuration
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure Android update identity and release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: node apply-android-release.mjs extracted/akram-wahas-water-project
+
       - name: Apply branded Android launcher icon
         working-directory: extracted/akram-wahas-water-project
         run: |
@@ -151,27 +184,52 @@ jobs:
           done
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
-      - name: Build Android APK
+      - name: Build signed Android release APK
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: extracted/akram-wahas-water-project/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Build Android debug APK (CI fallback only)
+        if: steps.signing.outputs.enabled != 'true'
         working-directory: extracted/akram-wahas-water-project/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Verify APK
+      - name: Verify Android APK
         shell: bash
+        env:
+          HAS_RELEASE_SIGNING: ${{ steps.signing.outputs.enabled }}
         run: |
           set -euo pipefail
-
-          APK="extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk"
-
+          if [ "$HAS_RELEASE_SIGNING" = "true" ]; then
+            APK="extracted/akram-wahas-water-project/android/app/build/outputs/apk/release/app-release.apk"
+          else
+            APK="extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk"
+          fi
           test -s "$APK"
           echo "APK generated successfully:"
           ls -lh "$APK"
+          if [ "$HAS_RELEASE_SIGNING" != "true" ]; then
+            echo "::warning::No stable release keystore configured. This debug APK is for testing and may not install as an update over a previously installed build."
+          fi
 
-      - name: Upload APK
+      - name: Upload signed release APK
+        if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Akram-Wahas-Water-APK
+          name: Akram-Wahas-Water-Release-APK
+          path: extracted/akram-wahas-water-project/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload debug APK (CI fallback only)
+        if: steps.signing.outputs.enabled != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Akram-Wahas-Water-Debug-APK
           path: extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
