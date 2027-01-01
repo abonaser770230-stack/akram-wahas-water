@@ -128,8 +128,9 @@ replace('src/App.tsx',
   let block=app.slice(start,end);
   if(!block.includes('receiptNumber')){
    const property=block.match(/invoiceNumber:\s*([^,\n]+),?/);
-   if(!property)throw new Error('Payment record has no invoiceNumber property; cannot safely assign independent receipt number');
-   block=block.replace(property[0],"invoiceNumber: receiptNumber,\n          receiptNumber,");
+   if(property) block=block.replace(property[0],"invoiceNumber: receiptNumber,\n          receiptNumber,");
+   else if(/\binvoiceNumber,/.test(block)) block=block.replace(/\binvoiceNumber,/, "invoiceNumber: receiptNumber,\n          receiptNumber,");
+   else throw new Error('Payment record has no invoiceNumber property; block was: '+block);
    const prefix="const receiptNumber = await reserveNextDocumentNumber('receipt', state.payments);\n      ";
    app=app.slice(0,start)+prefix+block+app.slice(end);
    count++;
