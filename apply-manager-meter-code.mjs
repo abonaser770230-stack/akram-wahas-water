@@ -131,7 +131,7 @@ patch('src/components/CustomersView.tsx',
 'hide old owner reading action');
 patch('src/components/CustomersView.tsx',
 '                      <button\n                        type="button"\n                        onClick={() => onOpenReplaceMeter(c)}',
-'                      {c.meterAssigned !== false && <button\n                        type="button"\n                        onClick={() => onTransferMeter(c)}\n                        title="نقل العداد إلى مالك جديد"\n                        aria-label="نقل العداد إلى مالك جديد"\n                        className="min-h-[38px] rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100"\n                      >نقل العداد</button>}\n                      {c.meterAssigned !== false && <button\n                        type="button"\n                        onClick={() => onOpenReplaceMeter(c)',
+'                      {c.meterAssigned !== false && <button\n                        type="button"\n                        onClick={() => onTransferMeter(c)}\n                        title="نقل العداد إلى مالك جديد"\n                        aria-label="نقل العداد إلى مالك جديد"\n                        className="min-h-[38px] rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100"\n                      >نقل العداد</button>}\n                      {c.meterAssigned !== false && <button\n                        type="button"\n                        onClick={() => onOpenReplaceMeter(c)}',
 'transfer action');
 patch('src/components/CustomersView.tsx',
 '                        <RefreshCw className="h-4 w-4" />\n                      </button>',
