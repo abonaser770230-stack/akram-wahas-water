@@ -128,16 +128,17 @@ replace('src/App.tsx',
   let block=app.slice(start,end);
   if(!block.includes('receiptNumber')){
    const property=block.match(/invoiceNumber:\s*([^,\n]+),?/);
-   if(property) block=block.replace(property[0],"invoiceNumber: receiptNumber,\n          receiptNumber,");
-   else if(/\binvoiceNumber,/.test(block)) block=block.replace(/\binvoiceNumber,/, "invoiceNumber: receiptNumber,\n          receiptNumber,");
+   if(property) block=block.replace(property[0],"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");
+   else if(/\binvoiceNumber,/.test(block)) block=block.replace(/\binvoiceNumber,/, "invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");
    else { cursor=end; continue; }
-   const prefix="const receiptNumber = await reserveNextDocumentNumber('receipt', state.payments);\n      ";
-   app=app.slice(0,start)+prefix+block+app.slice(end);
+   app=app.slice(0,start)+block+app.slice(end);
    count++;
-   cursor=start+prefix.length+block.length;
+   cursor=start+block.length;
   } else cursor=end;
  }
- if(count<2)throw new Error('Expected to update both reading-linked and standalone payment receipt records; found '+count);
+ const standalone='invoiceNumber: generateNextInvoiceNumber([...state.readings, ...state.payments]),';
+ if(app.includes(standalone)){app=app.replace(standalone,\"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),\");count++;}
+ if(count<2)throw new Error('Expected to update reading-linked and standalone payment receipt numbers; found '+count);
  write('src/App.tsx',app);
 }
 {
