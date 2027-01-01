@@ -63,10 +63,7 @@ patch('src/db/storage.ts',
 "        if (!db.objectStoreNames.contains('customers')) {\n          const store = db.createObjectStore('customers', {keyPath: 'id'});\n          store.createIndex('meterNumber', 'meterNumber', {unique: true});\n        }",
 "        if (!db.objectStoreNames.contains('customers')) {\n          const store = db.createObjectStore('customers', {keyPath: 'id'});\n          store.createIndex('meterNumber', 'meterNumber', {unique: false});\n        } else {\n          const store = request.transaction!.objectStore('customers');\n          if (store.indexNames.contains('meterNumber') && store.index('meterNumber').unique) store.deleteIndex('meterNumber');\n          if (!store.indexNames.contains('meterNumber')) store.createIndex('meterNumber', 'meterNumber', {unique: false});\n        }",
 'non-unique meter index');
-patch('src/db/storage.ts',
-"          const store = request.transaction.objectStore('customers');",
-"          const upgradeTransaction = request.transaction;\\n          if (!upgradeTransaction) throw new Error('IndexedDB upgrade transaction is unavailable');\\n          const store = upgradeTransaction.objectStore('customers');",
-'guard nullable IndexedDB upgrade transaction');
+
 patch('src/db/storage.ts',
 '    customerMapById.set(c.id, c);\n    customerIdByMeter.set(c.meterNumber.trim(), c.id);',
 '    customerMapById.set(c.id, c);\n    if (c.meterAssigned !== false) customerIdByMeter.set(c.meterNumber.trim(), c.id);',
