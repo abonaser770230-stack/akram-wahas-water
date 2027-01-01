@@ -8,10 +8,14 @@ const template = path.join(root, 'invoice-template', 'InvoiceModal.tsx');
 const target = path.join(project, 'src/components/InvoiceModal.tsx');
 const cssPath = path.join(project, 'src/index.css');
 const packagePath = path.join(project, 'package.json');
-for (const file of [template, target, cssPath, packagePath]) {
+const paperSource = path.join(root, 'water_invoice_design.png');
+const paperTarget = path.join(project, 'public', 'water_invoice_design.png');
+for (const file of [template, target, cssPath, packagePath, paperSource]) {
   if (!fs.existsSync(file)) throw new Error(`Required file missing: ${file}`);
 }
 fs.copyFileSync(template, target);
+fs.mkdirSync(path.dirname(paperTarget), {recursive: true});
+fs.copyFileSync(paperSource, paperTarget);
 let css = fs.readFileSync(cssPath, 'utf8');
 css = css.replaceAll('width: 105mm !important;', 'width: 297mm !important;');
 css = css.replaceAll('size: 105mm 148mm;', 'size: 297mm 191mm;');
