@@ -141,7 +141,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
               <span>{formatArabicDate(reading.date)}</span>
               {printedAt && <span style={{fontSize: 'clamp(7px, 0.72vw, 10px)', fontWeight: 700}}>طباعة: {printedAt}</span>}
             </div>
-            <div style={{...fieldStyle, left: '19.2%', width: '9.2%', top: '15.2%', height: '5.7%', color: '#c7353b', fontSize: 'clamp(17px, 2.15vw, 31px)', letterSpacing: '0.12em', direction: 'ltr'}}>
+            <div aria-hidden="true" style={{position: 'absolute', left: '21.2%', width: '7.6%', top: '15.9%', height: '4.2%', background: '#fff'}} />
+            <div style={{...fieldStyle, left: '21.2%', width: '7.6%', top: '15.9%', height: '4.2%', color: '#c7353b', fontSize: 'clamp(17px, 2.15vw, 31px)', letterSpacing: '0.12em', direction: 'ltr'}}>
               {reading.invoiceNumber || '—'}
             </div>
             <div style={{...fieldStyle, left: '15.5%', width: '67.5%', top: '29.4%', height: '4.2%', justifyContent: 'flex-start', paddingInlineStart: '1%', fontSize: 'clamp(10px, 1.05vw, 16px)'}}>
