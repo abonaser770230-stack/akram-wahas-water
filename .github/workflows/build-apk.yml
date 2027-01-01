@@ -64,6 +64,7 @@ jobs:
           node apply-brand-update.mjs extracted/akram-wahas-water-project
           node apply-accounting-integrity.mjs extracted/akram-wahas-water-project
           node apply-lock-recovery.mjs extracted/akram-wahas-water-project
+          node apply-invoice-numbering.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           cp "$GITHUB_WORKSPACE/app-icon.webp" public/app-icon.webp
           convert public/app-icon.webp -resize 192x192 public/pwa-192x192.png
