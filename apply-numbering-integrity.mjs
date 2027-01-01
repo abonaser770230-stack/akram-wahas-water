@@ -15,4 +15,15 @@ patch('src/utils/exportExcel.ts',"'رقم السند / الفاتورة': p.invo
 const testPath=path.join(root,'tests/invoice-numbering.test.ts');
 fs.mkdirSync(path.dirname(testPath),{recursive:true});
 fs.writeFileSync(testPath,"import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport {generateNextInvoiceNumber,generateNextReceiptNumber} from '../src/utils/format';\ntest('invoice numbering starts after reserved historical number 0150',()=>assert.equal(generateNextInvoiceNumber([]),'0151'));\ntest('invoice sequence uses invoices only',()=>assert.equal(generateNextInvoiceNumber([{invoiceNumber:'0150'},{invoiceNumber:'0152'}]),'0153'));\ntest('voided invoice numbers remain reserved',()=>assert.equal(generateNextInvoiceNumber([{invoiceNumber:'0151',voidedAt:'2027-01-01'},{invoiceNumber:'0152',voidedAt:'2027-01-02'}]),'0153'));\ntest('malformed identifiers do not lower invoice sequence',()=>assert.equal(generateNextInvoiceNumber([{invoiceNumber:'legacy'},{invoiceNumber:'AW-2701-0188'}]),'0189'));\ntest('receipt sequence is independent from invoice sequence',()=>{assert.equal(generateNextReceiptNumber([]),'0151');assert.equal(generateNextReceiptNumber([{invoiceNumber:'0151'},{invoiceNumber:'0154'}]),'0155');});\ntest('receiptNumber takes precedence while legacy receipt numbers remain reserved',()=>assert.equal(generateNextReceiptNumber([{receiptNumber:'0153',invoiceNumber:'0151'},{invoiceNumber:'0155'}]),'0156'));\n");
+patch('src/db/accounting.ts','getCustomerTotalPaid(payments, customer.id));','getCustomerTotalPaid(payments, customer.id, readings));','reading preview excludes payments attached to voided readings');
+patch('src/db/accounting.ts','getCustomerTotalPaid(payments, customer.id));','getCustomerTotalPaid(payments, customer.id, readings));','migration final paid total excludes payments attached to voided readings');
+const accountingTest=path.join(root,'tests/accounting-integrity.test.ts');
+if(fs.existsSync(accountingTest)){
+ let t=fs.readFileSync(accountingTest,'utf8');
+ if(!t.includes('calculateReadingPreview')){
+  t=t.replace("import {buildMonthlyReportData,getCustomerBalance,voidReadingAndLinkedPayments} from '../src/db/accounting';","import {buildMonthlyReportData,calculateReadingPreview,getCustomerBalance,voidReadingAndLinkedPayments} from '../src/db/accounting';");
+  t += "\ntest('reading preview excludes a legacy payment linked to a voided reading',()=>{const canceled=reading({voidedAt:'2027-01-02T00:00:00Z'});const p=calculateReadingPreview({customer,readings:[canceled],payments:[payment()],month:'2027-02',newReading:12,paidNow:0,unitPrice:800});assert.equal(p.totalPaidBefore,0);});\n";
+  fs.writeFileSync(accountingTest,t);
+ }
+}
 console.log('Independent invoice and receipt numbering patch applied.');
