@@ -1,29 +1,112 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const root=path.resolve(process.argv[2]||'.');
-function patch(file,before,after,label){const p=path.join(root,file);let s=fs.readFileSync(p,'utf8');if(s.includes(after))return;if(!s.includes(before))throw new Error('Missing numbering patch '+file+': '+label);fs.writeFileSync(p,s.replace(before,after));}
-patch('src/utils/format.ts',"export function generateNextInvoiceNumber(records: Array<{invoiceNumber?: string | null}>): string {\n  const maxSequence = records.reduce((max, record) => {\n    const value = String(record.invoiceNumber || '').trim();\n    const match = value.match(/(?:^|[-/])(\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, 150);\n  return String(maxSequence + 1).padStart(4, '0');\n}","function generateNextSequence(records: Array<{number?: string | null}>, reservedThrough = 150): string {\n  const maxSequence = records.reduce((max, record) => {\n    const value = String(record.number || '').trim();\n    const match = value.match(/(?:^|[-/])(\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, reservedThrough);\n  return String(maxSequence + 1).padStart(4, '0');\n}\nexport function generateNextInvoiceNumber(records: Array<{invoiceNumber?: string | null}>): string {\n  return generateNextSequence(records.map(record => ({number: record.invoiceNumber})));\n}\nexport function generateNextReceiptNumber(records: Array<{receiptNumber?: string | null; invoiceNumber?: string | null}>): string {\n  return generateNextSequence(records.map(record => ({number: record.receiptNumber || record.invoiceNumber})));\n}","separate invoice and receipt sequences");
-patch('src/types.ts',"  invoiceNumber: string;\n  readingId: string | null;","  invoiceNumber: string; // legacy receipt number retained for backward compatibility\n  receiptNumber?: string; // independent receipt sequence for new records\n  readingId: string | null;","receipt number field");
-patch('src/App.tsx',"import {generateId, generateNextInvoiceNumber, todayDateStr} from './utils/format';","import {generateId, generateNextInvoiceNumber, generateNextReceiptNumber, todayDateStr} from './utils/format';","numbering imports");
-patch('src/App.tsx','generateNextInvoiceNumber([...state.readings, ...state.payments])','generateNextInvoiceNumber(state.readings)','invoice sequence only reads');
-patch('src/App.tsx',"          invoiceNumber,\n          readingId,","          invoiceNumber: generateNextReceiptNumber(nextPayments),\n          receiptNumber: generateNextReceiptNumber(nextPayments),\n          readingId,","linked payment receipt number");
-patch('src/App.tsx',"invoiceNumber: generateNextInvoiceNumber(state.readings),\n        readingId: null,","invoiceNumber: generateNextReceiptNumber(state.payments),\n        receiptNumber: generateNextReceiptNumber(state.payments),\n        readingId: null,","standalone receipt sequence");
-patch('src/components/StatementModal.tsx','سند: {p.invoiceNumber}','سند: {p.receiptNumber || p.invoiceNumber}','statement receipt number');
-patch('src/components/StatementModal.tsx','{receiptPayment.invoiceNumber}','{receiptPayment.receiptNumber || receiptPayment.invoiceNumber}','print receipt number');
-patch('src/components/MonthlyReportModal.tsx','{p.invoiceNumber}','{p.receiptNumber || p.invoiceNumber}','monthly receipt number');
-patch('src/utils/exportExcel.ts',"'رقم السند / الفاتورة': p.invoiceNumber,","'رقم السند': p.receiptNumber || p.invoiceNumber,","export receipt number");
-const testPath=path.join(root,'tests/invoice-numbering.test.ts');
-fs.mkdirSync(path.dirname(testPath),{recursive:true});
-fs.writeFileSync(testPath,"import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport {generateNextInvoiceNumber,generateNextReceiptNumber} from '../src/utils/format';\ntest('invoice numbering starts after reserved historical number 0150',()=>assert.equal(generateNextInvoiceNumber([]),'0151'));\ntest('invoice sequence uses invoices only',()=>assert.equal(generateNextInvoiceNumber([{invoiceNumber:'0150'},{invoiceNumber:'0152'}]),'0153'));\ntest('voided invoice numbers remain reserved',()=>assert.equal(generateNextInvoiceNumber([{invoiceNumber:'0151',voidedAt:'2027-01-01'},{invoiceNumber:'0152',voidedAt:'2027-01-02'}]),'0153'));\ntest('malformed identifiers do not lower invoice sequence',()=>assert.equal(generateNextInvoiceNumber([{invoiceNumber:'legacy'},{invoiceNumber:'AW-2701-0188'}]),'0189'));\ntest('receipt sequence is independent from invoice sequence',()=>{assert.equal(generateNextReceiptNumber([]),'0151');assert.equal(generateNextReceiptNumber([{invoiceNumber:'0151'},{invoiceNumber:'0154'}]),'0155');});\ntest('receiptNumber takes precedence while legacy receipt numbers remain reserved',()=>assert.equal(generateNextReceiptNumber([{receiptNumber:'0153',invoiceNumber:'0151'},{invoiceNumber:'0155'}]),'0156'));\n");
-patch('src/db/accounting.ts','getCustomerTotalPaid(payments, customer.id));','getCustomerTotalPaid(payments, customer.id, readings));','reading preview excludes payments attached to voided readings');
-patch('src/db/accounting.ts','getCustomerTotalPaid(payments, customer.id));','getCustomerTotalPaid(payments, customer.id, readings));','migration final paid total excludes payments attached to voided readings');
-const accountingTest=path.join(root,'tests/accounting-integrity.test.ts');
-if(fs.existsSync(accountingTest)){
- let t=fs.readFileSync(accountingTest,'utf8');
- if(!t.includes('calculateReadingPreview')){
-  t=t.replace("import {buildMonthlyReportData,getCustomerBalance,voidReadingAndLinkedPayments} from '../src/db/accounting';","import {buildMonthlyReportData,calculateReadingPreview,getCustomerBalance,voidReadingAndLinkedPayments} from '../src/db/accounting';");
-  t += "\ntest('reading preview excludes a legacy payment linked to a voided reading',()=>{const canceled=reading({voidedAt:'2027-01-02T00:00:00Z'});const p=calculateReadingPreview({customer,readings:[canceled],payments:[payment()],month:'2027-02',newReading:12,paidNow:0,unitPrice:800});assert.equal(p.totalPaidBefore,0);});\n";
-  fs.writeFileSync(accountingTest,t);
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const write=(file,value)=>fs.writeFileSync(path.join(root,file),value);
+function replace(file,before,after,label){
+ const source=read(file);
+ if(source.includes(after)) return;
+ if(!source.includes(before)) throw new Error('Document integrity patch anchor missing in '+file+': '+label);
+ write(file,source.replace(before,after));
+}
+replace('src/utils/format.ts',
+"function generateNextSequence(records: Array<{number?: string | null}>, reservedThrough = 150): string {\n  const maxSequence = records.reduce((max, record) => {\n    const value = String(record.number || '').trim();\n    const match = value.match(/(?:^|[-/])(\\\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, reservedThrough);\n  return String(maxSequence + 1).padStart(4, '0');\n}",
+"export function getNextDocumentSequence(records: Array<{number?: string | null}>, persistedSequence = 150): number {\n  const maxSequence = records.reduce((max, record) => {\n    const value = String(record.number || '').trim();\n    const match = value.match(/(?:^|[-/])(\\\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, Math.max(150, Number(persistedSequence) || 150));\n  return maxSequence + 1;\n}\nfunction generateNextSequence(records: Array<{number?: string | null}>, reservedThrough = 150): string {\n  return String(getNextDocumentSequence(records, reservedThrough)).padStart(4, '0');\n}",
+'export durable sequence calculator');
+replace('src/db/storage.ts',"const DB_VERSION = 2;","const DB_VERSION = 3;","database sequence store migration");
+replace('src/db/storage.ts',"import {generateId, todayDateStr} from '../utils/format';","import {generateId, getNextDocumentSequence, todayDateStr} from '../utils/format';","sequence helper import");
+replace('src/db/storage.ts',"        if (!db.objectStoreNames.contains('backups')) {\n          db.createObjectStore('backups', {keyPath: 'id'});\n        }",
+"        if (!db.objectStoreNames.contains('backups')) {\n          db.createObjectStore('backups', {keyPath: 'id'});\n        }\n        if (!db.objectStoreNames.contains('sequences')) {\n          db.createObjectStore('sequences', {keyPath: 'key'});\n        }",
+'create durable document sequence store');
+const reservation = [
+'/**',
+' * Atomically reserves a monotonically increasing invoice/receipt number.',
+' * The sequences store is intentionally excluded from backup replacement/import,',
+' * so restoring an older backup cannot roll a previously issued number backwards.',
+' */',
+'export async function reserveNextDocumentNumber(',
+"  kind: 'invoice' | 'receipt',",
+'  records: Array<{invoiceNumber?: string | null; receiptNumber?: string | null}>',
+'): Promise<string> {',
+"  const key = 'document-sequence:' + kind;",
+'  const numberRecords = records.map((record) => ({',
+"    number: kind === 'invoice' ? record.invoiceNumber : (record.receiptNumber || record.invoiceNumber),",
+'  }));',
+'  const db = await openIDB();',
+'  if (!db) {',
+'    try {',
+'      const persisted = Number(localStorage.getItem(key)) || 150;',
+'      const next = getNextDocumentSequence(numberRecords, persisted);',
+'      localStorage.setItem(key, String(next));',
+"      return String(next).padStart(4, '0');",
+'    } catch (error) {',
+"      throw new Error('تعذر حفظ تسلسل أرقام المستندات محلياً؛ لم يتم إصدار رقم جديد.', {cause: error});",
+'    }',
+'  }',
+'  return new Promise((resolve, reject) => {',
+'    let tx: IDBTransaction;',
+"    let reserved = '';",
+'    try {',
+"      tx = db.transaction(['sequences'], 'readwrite');",
+"      const store = tx.objectStore('sequences');",
+'      const request = store.get(key);',
+'      request.onsuccess = () => {',
+'        const persisted = Number((request.result as {value?: number} | undefined)?.value) || 150;',
+'        const next = getNextDocumentSequence(numberRecords, persisted);',
+"        reserved = String(next).padStart(4, '0');",
+'        store.put({key, value: next});',
+'      };',
+'      request.onerror = () => { try { tx.abort(); } catch {} };',
+"      tx.oncomplete = () => reserved ? resolve(reserved) : reject(new Error('تعذر حجز رقم مستند فريد.'));",
+"      tx.onerror = () => reject(tx.error || new Error('فشل حفظ تسلسل المستندات.'));",
+"      tx.onabort = () => reject(tx.error || new Error('تم إلغاء حجز رقم المستند.'));",
+'    } catch (error) {',
+'      reject(error);',
+'    }',
+'  });',
+'}'
+].join('\n');
+const storage=read('src/db/storage.ts');
+if(!storage.includes('export async function reserveNextDocumentNumber(')){
+ const anchor='export async function replaceAllInIDB(state: AppDatabaseState): Promise<void> {';
+ if(!storage.includes(anchor)) throw new Error('Missing storage reservation insertion point');
+ write('src/db/storage.ts',storage.replace(anchor,reservation+'\n\n'+anchor));
+}
+replace('src/App.tsx',
+"  replaceAllInIDB,\n} from './db/storage';",
+"  replaceAllInIDB,\n  reserveNextDocumentNumber,\n} from './db/storage';",
+'import durable reservation');
+replace('src/App.tsx','const invoiceNumber = generateNextInvoiceNumber(state.readings);',"const invoiceNumber = await reserveNextDocumentNumber('invoice', state.readings);",'reserve invoice number');
+replace('src/App.tsx',
+"        const paymentRecord: Payment = {\n          id: generateId('pay'),",
+"        const receiptNumber = await reserveNextDocumentNumber('receipt', nextPayments);\n        const paymentRecord: Payment = {\n          id: generateId('pay'),",
+'reserve receipt number with reading');
+replace('src/App.tsx',
+"          invoiceNumber: generateNextReceiptNumber(nextPayments),\n          receiptNumber: generateNextReceiptNumber(nextPayments),",
+"          invoiceNumber: receiptNumber,\n          receiptNumber,",
+'use one reserved receipt number');
+replace('src/App.tsx',
+"      const paymentRecord: Payment = {\n        id: generateId('pay'),\n        customerId: params.customerId,",
+"      const receiptNumber = await reserveNextDocumentNumber('receipt', state.payments);\n      const paymentRecord: Payment = {\n        id: generateId('pay'),\n        customerId: params.customerId,",
+'reserve standalone receipt');
+replace('src/App.tsx',
+"        invoiceNumber: generateNextReceiptNumber(state.payments),\n        receiptNumber: generateNextReceiptNumber(state.payments),",
+"        invoiceNumber: receiptNumber,\n        receiptNumber,",
+'use one standalone receipt number');
+{
+ const file='src/db/accounting.ts'; let s=read(file);
+ s=s.replaceAll('getCustomerTotalPaid(payments, customer.id)', 'getCustomerTotalPaid(payments, customer.id, readings)');
+ write(file,s);
+}
+{
+ const file='tests/invoice-numbering.test.ts'; let s=read(file);
+ if(!s.includes('getNextDocumentSequence')){
+  s=s.replace("import {generateNextInvoiceNumber, generateNextReceiptNumber} from '../src/utils/format';",
+   "import {generateNextInvoiceNumber, generateNextReceiptNumber, getNextDocumentSequence} from '../src/utils/format';");
+  s += "\ntest('persistent sequence prevents reuse after an older backup is restored', () => { assert.equal(getNextDocumentSequence([{number:'0151'}], 158), 159); });\n";
+  s += "test('persistent sequence reserves numbers even when the original record is absent', () => { assert.equal(getNextDocumentSequence([], 163), 164); });\n";
+  s += "test('sequence never falls below the legacy reserved floor', () => { assert.equal(getNextDocumentSequence([], 0), 151); });\n";
+  write(file,s);
  }
 }
-console.log('Independent invoice and receipt numbering patch applied.');
+console.log('Durable independent document numbering and legacy voided-payment accounting fixes applied.');
