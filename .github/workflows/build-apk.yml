@@ -8,7 +8,6 @@ name: Build Akram Wahas Water APK
       - main
       - feature/invoice-paper-image
       - feature/camera-permission-app-icon
-      - feature/accounting-subscription-invoice
       - feature/offline-meter-camera
       - feature/premium-water-ui-clean
       - feature/exact-invoice-paper-0151
