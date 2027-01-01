@@ -31,7 +31,7 @@ const helperPath = path.join(root, 'src/db/meter-transfer.ts');
 if (!fs.existsSync(helperPath)) fs.writeFileSync(helperPath, helper);
 
 patch('src/App.tsx',
-  "import {calculateReadingPreview, getCustomerBalance, getPreviousReading, voidReadingAndLinkedPayments} from './db/accounting';\\n",
+  "import {calculateReadingPreview, getPreviousReading, voidReadingAndLinkedPayments} from './db/accounting';\\n",
   "import {calculateReadingPreview, getCustomerBalance, getPreviousReading, voidReadingAndLinkedPayments} from './db/accounting';\\nimport {mergeCustomerEditPreservingMeterOwnership} from './db/meter-transfer';\\n",
   'transfer-safe edit helper import');
 patch('src/App.tsx',
