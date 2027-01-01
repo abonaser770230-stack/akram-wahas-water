@@ -84,4 +84,10 @@ const add=anchor+`
           {settings.managerRecoveryHash && !recoveryCode && <p className="text-xs font-semibold text-emerald-800">تم إعداد مفتاح استرداد. لا يمكن عرض المفتاح المحفوظ؛ يمكنك إنشاء مفتاح جديد بعد تأكيد PIN الحالي.</p>}
         </section>`;
 patch('src/components/SettingsView.tsx',anchor,add,'recovery key settings card');
+const recoveryTest=`import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRecoveryCredential,verifyRecoveryCredential} from '../src/utils/recovery';
+test('recovery key is random, 128-bit hex, and validates only the matching key',async()=>{const a=await createRecoveryCredential();const b=await createRecoveryCredential();assert.match(a.code,/^[A-F0-9]{32}$/);assert.notEqual(a.code,b.code);assert.equal(await verifyRecoveryCredential(a.code,a.salt,a.hash),true);assert.equal(await verifyRecoveryCredential(b.code,a.salt,a.hash),false);assert.equal(await verifyRecoveryCredential('771303316',a.salt,a.hash),false);});
+`;
+fs.writeFileSync(path.join(root,'tests/recovery.test.ts'),recoveryTest);
 console.log('Replaced public hard-coded recovery bypass with one-time random 128-bit recovery key.');
