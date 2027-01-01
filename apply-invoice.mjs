@@ -16,8 +16,8 @@ for (const file of [template, target, cssPath, packagePath, paperSource]) {
 fs.copyFileSync(template, target);
 fs.copyFileSync(paperSource, paperTarget);
 let css = fs.readFileSync(cssPath, 'utf8');
-css = css.replaceAll('width: 105mm !important;', 'width: 148mm !important;');
-css = css.replaceAll('size: 105mm 148mm;', 'size: 148mm 210mm;');
+css = css.replaceAll('width: 105mm !important;', 'width: 297mm !important;');
+css = css.replaceAll('size: 105mm 148mm;', 'size: 297mm 191mm;');
 if (!css.includes('width: 297mm !important;') || !css.includes('size: 297mm 191mm;')) {
   throw new Error('Invoice print dimensions could not be applied safely.');
 }
