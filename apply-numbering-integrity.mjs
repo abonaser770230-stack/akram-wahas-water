@@ -137,7 +137,7 @@ replace('src/App.tsx',
   } else cursor=end;
  }
  const standalone='invoiceNumber: generateNextInvoiceNumber([...state.readings, ...state.payments]),';
- if(app.includes(standalone)){app=app.replace(standalone,\"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),\");count++;}
+ if(app.includes(standalone)){app=app.replace(standalone,"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");count++;}
  if(count<2)throw new Error('Expected to update reading-linked and standalone payment receipt numbers; found '+count);
  write('src/App.tsx',app);
 }
