@@ -19,10 +19,19 @@ const helper=[
 ].join('\n');
 const helperPath=path.join(root,'src/db/meter-transfer.ts');if(!fs.existsSync(helperPath))fs.writeFileSync(helperPath,helper);
 
-patch('src/App.tsx',
-"import {calculateReadingPreview, getPreviousReading, voidReadingAndLinkedPayments} from './db/accounting';",
-"import {calculateReadingPreview, getCustomerBalance, getPreviousReading, voidReadingAndLinkedPayments} from './db/accounting';\nimport {mergeCustomerEditPreservingMeterOwnership} from './db/meter-transfer';",
-'import balance and ownership helper');
+const appPath = path.join(root, 'src/App.tsx');
+let appSource = fs.readFileSync(appPath, 'utf8');
+if (!appSource.includes("import {mergeCustomerEditPreservingMeterOwnership} from './db/meter-transfer';")) {
+  const match = appSource.match(/^import \\{([^}]+)\\} from ['"]\\.\\/db\\/accounting['"];?$/m);
+  if (!match) throw new Error('Missing accounting import in src/App.tsx');
+  const names = match[1].split(',').map((name) => name.trim()).filter(Boolean);
+  for (const required of ['getCustomerBalance', 'getPreviousReading', 'voidReadingAndLinkedPayments']) {
+    if (!names.includes(required)) names.push(required);
+  }
+  const nextImport = "import {" + names.join(', ') + "} from './db/accounting';";
+  appSource = appSource.replace(match[0], nextImport + "\\nimport {mergeCustomerEditPreservingMeterOwnership} from './db/meter-transfer';");
+  fs.writeFileSync(appPath, appSource);
+}
 patch('src/App.tsx',
 "c.id === editingId ? {...c, ...data, meterNumber: meterTrim} : c",
 "c.id === editingId ? mergeCustomerEditPreservingMeterOwnership(c, {...data, meterNumber: meterTrim}) : c",
