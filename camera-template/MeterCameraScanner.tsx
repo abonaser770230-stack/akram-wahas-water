@@ -65,11 +65,15 @@ export const MeterCameraScanner:React.FC<Props>=({open,oldReading,customerName,m
   useEffect(()=>{
     if(!open||stage!=='camera') return;
     let cancelled=false;
+    const previousBodyBackground=document.body.style.backgroundColor;
+    const previousHtmlBackground=document.documentElement.style.backgroundColor;
+    document.body.style.backgroundColor='transparent';
+    document.documentElement.style.backgroundColor='transparent';
     setCameraReady(false); setCameraError('');
     void CameraPreview.start({position:'rear',parent:'meter-camera-preview',toBack:true,width:window.innerWidth,height:window.innerHeight,x:0,y:0})
       .then(()=>{started.current=true;if(!cancelled)setCameraReady(true);else return CameraPreview.stop();})
       .catch(e=>{if(!cancelled)setCameraError(e instanceof Error?e.message:'تعذر تشغيل الكاميرا. استخدم التصوير البديل.');});
-    return ()=>{cancelled=true;if(started.current){started.current=false;void CameraPreview.stop().catch(()=>undefined);}};
+    return ()=>{cancelled=true;document.body.style.backgroundColor=previousBodyBackground;document.documentElement.style.backgroundColor=previousHtmlBackground;if(started.current){started.current=false;void CameraPreview.stop().catch(()=>undefined);}};
   },[open,stage]);
 
   if(!open)return null;
@@ -119,9 +123,9 @@ export const MeterCameraScanner:React.FC<Props>=({open,oldReading,customerName,m
     if(!clean||!Number.isFinite(number)||number<0){setInputError('أدخل قراءة صحيحة للعداد');return;}
     onAcceptReading(String(number),photo);setStage('camera');setPhoto(null);onClose();
   };
-  return <div className="fixed inset-0 z-[100] bg-slate-950" role="dialog" aria-modal="true" aria-label="تصوير قراءة العداد">
+  return <div className="fixed inset-0 z-[100] bg-transparent" role="dialog" aria-modal="true" aria-label="تصوير قراءة العداد">
     {stage==='camera'?<>
-      <div id="meter-camera-preview" className="absolute inset-0 overflow-hidden bg-slate-950"/>
+      <div id="meter-camera-preview" className="absolute inset-0 overflow-hidden bg-transparent"/>
       <div className="absolute inset-0 z-10 flex flex-col text-white pointer-events-none">
         <header className="pointer-events-auto flex justify-between items-center px-4 pt-10 pb-4 bg-gradient-to-b from-black/75 to-transparent">
           <div className="min-w-0"><h2 className="font-extrabold">تصوير قراءة العداد</h2><p className="text-xs text-white/80 mt-1 truncate">{customerName} · رقم العداد {meterNumber}</p></div>
