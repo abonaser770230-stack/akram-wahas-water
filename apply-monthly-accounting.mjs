@@ -21,7 +21,7 @@ const oldNumberFn = [
   "  return " + tick + "AW-${y}${m}-${seq}" + tick + ";",
   "}"
 ].join("\n") + "\n";
-const newNumberFn = oldNumberFn + "\nexport function generateNextInvoiceNumber(records: Array<{invoiceNumber?: string | null}>): string {\n  const now = new Date();\n  const y = String(now.getFullYear()).slice(-2);\n  const m = String(now.getMonth() + 1).padStart(2, '0');\n  const maxSequence = records.reduce((max, record) => {\n    const match = String(record.invoiceNumber || '').match(/-(\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, 0);\n  return 'AW-' + y + m + '-' + String(maxSequence + 1).padStart(4, '0');\n}\n";
+const newNumberFn = oldNumberFn + "\nexport function generateNextInvoiceNumber(records: Array<{invoiceNumber?: string | null}>): string {\n  const maxSequence = records.reduce((max, record) => {\n    const value = String(record.invoiceNumber || '').trim();\n    const match = value.match(/(?:^|[-/])(\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, 150);\n  return String(maxSequence + 1).padStart(4, '0');\n}\n";
 patch('src/utils/format.ts', oldNumberFn, newNumberFn, 'sequential invoice number');
 patch('src/db/accounting.ts', '    .reduce((sum, r) => sum + (Number(r.consumption) || 0) * (Number(r.unitPrice) || 0), 0);', '    .reduce((sum, r) => sum + (Number(r.consumption) || 0) * (Number(r.unitPrice) || 0) + (Number(r.monthlySubscriptionAmount) || 0), 0);', 'customer charges');
 patch('src/db/accounting.ts', '    (sum, r) => sum + (Number(r.consumption) || 0) * (Number(r.unitPrice) || 0),', '    (sum, r) => sum + (Number(r.consumption) || 0) * (Number(r.unitPrice) || 0) + (Number(r.monthlySubscriptionAmount) || 0),', 'summary charges');
