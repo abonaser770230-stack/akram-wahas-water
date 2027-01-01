@@ -95,6 +95,18 @@ if(!storage.includes('export async function reserveNextDocumentNumber(')){
  if(!storage.includes(anchor)) throw new Error('Missing storage reservation insertion point');
  write('src/db/storage.ts',storage.replace(anchor,reservation+'\n\n'+anchor));
 }
+{
+ const file='src/types.ts'; let types=read(file);
+ if(!types.includes('receiptNumber?: string')){
+  const paymentStart=types.indexOf('export interface Payment {');
+  if(paymentStart<0) throw new Error('Payment type not found');
+  const invoiceLine=types.indexOf('invoiceNumber:',paymentStart);
+  if(invoiceLine<0) throw new Error('Payment invoice number field not found');
+  const lineEnd=types.indexOf('\n',invoiceLine);
+  types=types.slice(0,lineEnd+1)+'  receiptNumber?: string; // independent receipt sequence; legacy invoiceNumber remains readable\n'+types.slice(lineEnd+1);
+  write(file,types);
+ }
+}
 replace('src/App.tsx',
 "  replaceAllInIDB,\n} from './db/storage';",
 "  replaceAllInIDB,\n  reserveNextDocumentNumber,\n} from './db/storage';",
