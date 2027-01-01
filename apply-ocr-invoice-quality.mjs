@@ -14,7 +14,7 @@ const utility = [
 "  const meterMatched = Boolean(expected && rows.some(row => row.tokens.some(token => onlyDigits(token) === expected)));",
 "  const serialCandidates = rows.filter(row => row.serial).flatMap(row => row.tokens.map(onlyDigits));",
 "  const meterMismatch = Boolean(expected && !meterMatched && serialCandidates.some(n => n.length >= Math.max(2, expected.length - 1) && n.length <= expected.length + 1));",
-"  const candidates = rows.filter(row => !row.serial).flatMap(row => row.tokens).filter(token => onlyDigits(token) !== expected).map(token => ({ token, value: Number(token.replace(',', '.')), length: onlyDigits(token).length })).filter(x => Number.isFinite(x.value) && x.length > 0 && x.length <= 10 && x.value >= previousReading);",
+"  const candidates = rows.flatMap(row => row.serial ? row.tokens.slice(1) : row.tokens).filter(token => onlyDigits(token) !== expected).map(token => ({ token, value: Number(token.replace(',', '.')), length: onlyDigits(token).length })).filter(x => Number.isFinite(x.value) && x.length > 0 && x.length <= 10 && x.value >= previousReading);",
 "  const previousLength = onlyDigits(String(previousReading)).length;",
 "  candidates.sort((a,b) => Math.abs(a.length-previousLength)-Math.abs(b.length-previousLength) || a.value-b.value);",
 "  const reading = meterMismatch ? null : (candidates[0]?.token || null);",
@@ -34,7 +34,7 @@ const tests = [
 "test('normalizes Arabic digits and matches the meter', () => { const r=parseMeterOcrText('رقم العداد: ١٢٣٤\\nالقراءة: ١٥٦٧','1234',1200); assert.equal(r.meterMatched,true); assert.equal(r.reading,'1567'); });",
 "test('rejects lower-than-previous candidates', () => { const r=parseMeterOcrText('القراءة\\n120\\n150','9999',130); assert.equal(r.reading,'150'); });",
 "test('blocks a clearly labelled different meter', () => { const r=parseMeterOcrText('رقم العداد: 7788\\nالقراءة: 450','1234',400); assert.equal(r.meterMismatch,true); assert.equal(r.reading,null); });",
-"test('does not use the registered serial as the reading', () => { const r=parseMeterOcrText('1234\\nقراءة العداد\\n1400','1234',1300); assert.equal(r.reading,'1400'); });"
+"test('does not use the registered serial as the reading', () => { const r=parseMeterOcrText('1234\\nقراءة العداد\\n1400','1234',1300); assert.equal(r.reading,'1400'); });",\n"test('extracts a reading when serial and reading share a line', () => { const r=parseMeterOcrText('رقم العداد: 1234 القراءة: 1450','1234',1400); assert.equal(r.meterMatched,true); assert.equal(r.reading,'1450'); });"
 ].join('\n');
 write('tests/meter-ocr.test.ts', tests);
 
@@ -65,7 +65,50 @@ css += [
 ].join('\n');
 write('src/index.css',css);
 
-let readme=read('README.md').replace(/500\\s*ريال/g,'800 ريال');
+let readme=read('README.md');
+readme=readme.replace('سعر 500','سعر 800');
+readme=readme.replace(/# أضف GEMINI_API_KEY[^\\n]*\\n/,'');
+readme=readme.replace(/- دعم `VITE_OCR_API_BASE_URL`[^\\n]*\\n/,'');
+readme=readme.replace(/ملاحظة: هذه التعديلات المصدرية لم تحصل[\\s\\S]*?لا يعادل فحص الأنواع أو اختبار التطبيق\\.\\n/,'');
+readme += '\\n\\n## ملاحظات التشغيل الحالية\\n- سعر وحدة المياه الافتراضي 800 ريال يمني وقابل للتعديل من الإعدادات.\\n- لا توجد رسوم اشتراك شهري في النسخة الحالية.\\n- التعرف على القراءة يعمل محلياً على Android عبر ML Kit؛ والويب يتيح الإدخال اليدوي.\\n- راجع القراءة المستخرجة ورقم العداد قبل الحفظ.\\n- الطباعة المستهدفة A6 أفقي، ويلزم التحقق من القياس على الطابعة الفعلية.\\n';
+write('README.md',readme);
+write('BUILD_ANDROID_APK.md', [
+'# بناء تطبيق أكرم وهاس للمياه على Android',
+'',
+'> يعتمد البناء الحالي على GitHub Actions في `.github/workflows/build-apk.yml` وينتج APK إصداراً موقعاً عند توفر أسرار التوقيع. إذا لم تتوفر، يستخدم البناء الاحتياطي APK تجريبياً وفق إعدادات سير العمل.',
+'',
+'## البناء من GitHub Actions',
+'1. افتح مستودع المشروع في GitHub ثم تبويب Actions.',
+'2. شغّل سير العمل Build Akram Wahas Water APK أو ادفع تحديثاً إلى الفرع المخصص للبناء.',
+'3. انتظر نجاح جميع خطوات الفحص والبناء والتحقق من وجود APK.',
+'4. نزّل artifact الخاص بإصدار Android من صفحة تشغيل سير العمل.',
+'',
+'## البناء المحلي',
+'المتطلبات: Node.js 22، Java 21، Android SDK 35، وGradle عبر مشروع Capacitor.',
+'',
+'```bash',
+'npm install',
+'npm run lint',
+'npm test',
+'npm run build',
+'npx cap sync android',
+'```',
+'',
+'## التعرف على قراءة العداد',
+'- على Android يستخدم التطبيق Google ML Kit محلياً، ولا يحتاج إلى Gemini أو خادم OCR خارجي.',
+'- في نسخة الويب/PWA يمكن التقاط الصورة ومراجعتها ثم إدخال القراءة يدوياً؛ لا يوجد اتصال OCR خارجي.',
+'- يجب مراجعة القراءة المقترحة ومطابقة رقم العداد مع العداد الفعلي قبل الاعتماد.',
+'',
+'## الطباعة والاختبار الميداني',
+'- قالب الفاتورة يستهدف A6 أفقي مع الحفاظ على نسبة صورة النموذج الأصلية.',
+'- إعدادات الطباعة تختلف باختلاف المتصفح والطابعة؛ تحقق من المقاس والهوامش والطباعة الملونة على الجهاز المستهدف.',
+'- يجب اختبار OCR على صور عدادات حقيقية، والتحقق من القراءة يدوياً قبل اعتمادها.',
+'- نجاح البناء الآلي لا يغني عن اختبار تثبيت التطبيق واستخدام الكاميرا والطباعة على هاتف فعلي.',
+''
+].join('\\n'));
+let metadata=JSON.parse(read('metadata.json'));
+metadata.majorCapabilities=[];
+write('metadata.json',JSON.stringify(metadata,null,2)+'\\n');
 readme += '\n\n## ملاحظات التشغيل الحالية\n- سعر وحدة المياه الافتراضي 800 ريال يمني وقابل للتعديل.\n- لا توجد رسوم اشتراك شهري في النسخة الحالية.\n- OCR يعمل محلياً على Android عبر ML Kit؛ والويب يتيح الإدخال اليدوي بعد مراجعة الصورة.\n- يجب مراجعة القراءة المستخرجة ومقارنتها بشاشة العداد قبل الحفظ.\n- الفاتورة تستهدف الطباعة A6 أفقياً، ويلزم اختبار المقاس على الطابعة الفعلية.\n';
 write('README.md',readme);
 console.log('Applied OCR validation, serial mismatch blocking, A6 print corrections and regression tests.');
