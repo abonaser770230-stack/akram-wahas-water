@@ -8,6 +8,7 @@ name: Build Akram Wahas Water APK
       - main
       - feature/invoice-paper-image
       - feature/camera-permission-app-icon
+      - feature/accounting-subscription-invoice
 
 concurrency:
   group: akram-wahas-water-apk-build
@@ -55,6 +56,7 @@ jobs:
           node apply-final.mjs extracted/akram-wahas-water-project
           node apply-invoice.mjs extracted/akram-wahas-water-project
           node apply-camera-startup.mjs extracted/akram-wahas-water-project
+          node apply-monthly-accounting.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           cp "$GITHUB_WORKSPACE/app-icon.webp" public/app-icon.webp
           convert public/app-icon.webp -resize 192x192 public/pwa-192x192.png

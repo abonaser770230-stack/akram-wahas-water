@@ -19,6 +19,7 @@ interface InvoiceModalProps {
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, customer, payments, settings, onClose}) => {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const [savingImage, setSavingImage] = useState(false);
+  const [printedAt, setPrintedAt] = useState<Date | null>(null);
   const [imageMessage, setImageMessage] = useState('');
 
   useEffect(() => {
@@ -42,8 +43,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
   const handlePrint = () => {
     const oldTitle = document.title;
     document.title = `فاتورة_${customer.fullName}_${reading.month}`;
-    window.print();
-    window.setTimeout(() => { document.title = oldTitle; }, 400);
+    setPrintedAt(new Date());
+    window.setTimeout(() => {
+      window.print();
+      window.setTimeout(() => { document.title = oldTitle; }, 400);
+    }, 100);
   };
 
   const handleSaveImage = async () => {
@@ -119,6 +123,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
               <div className="text-[10px] leading-relaxed">
                 <b className="block text-[12px]">التاريخ</b>
                 <span className="text-slate-800">{formatArabicDate(reading.date)}</span>
+                {printedAt && <><b className="block mt-1">تاريخ الطباعة</b><span className="text-slate-800">{new Intl.DateTimeFormat('ar-YE', {dateStyle: 'short', timeStyle: 'short'}).format(printedAt)}</span></>}
                 <b className="block mt-1">رقم الفاتورة</b>
                 <strong className="block text-red-700 text-[16px]" dir="ltr">{reading.invoiceNumber || '—'}</strong>
               </div>
@@ -148,6 +153,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
             <div className="mt-2 grid grid-cols-2 gap-2 text-[10px]">
               <div className="border border-[#244d7d] p-2 space-y-1">
                 <p className="flex justify-between"><span>قيمة الاستهلاك</span><b>{formatCurrency(consumptionValue)}</b></p>
+                {reading.monthlySubscriptionAmount !== undefined && <p className="flex justify-between"><span>الاشتراك الشهري</span><b>{formatCurrency(reading.monthlySubscriptionAmount)}</b></p>}
                 <p className="flex justify-between"><span>إجمالي المدفوع سابقاً</span><b>{formatCurrency(displayTotalPaid)}</b></p>
                 <p className="flex justify-between"><span>المدفوع الآن</span><b>{formatCurrency(reading.paidNow)}</b></p>
               </div>
