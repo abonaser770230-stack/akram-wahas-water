@@ -107,6 +107,40 @@ write('BUILD_ANDROID_APK.md', [
 '- نجاح البناء الآلي لا يغني عن اختبار تثبيت التطبيق واستخدام الكاميرا والطباعة على هاتف فعلي.',
 ''
 ].join('\n'));
+
+const tariffMigration = [
+"export interface TariffSettings { unitPrice: number; tariffMigrationVersion?: number; }",
+"export function migrateLegacyTariff(settings: TariffSettings): TariffSettings {",
+"  if (settings.tariffMigrationVersion === 1) return settings;",
+"  return { ...settings, unitPrice: settings.unitPrice === 500 ? 800 : settings.unitPrice, tariffMigrationVersion: 1 };",
+"}"
+].join('\\n');
+write('src/utils/tariff-migration.ts', tariffMigration);
+let types = read('src/types.ts');
+if (!types.includes('tariffMigrationVersion?: number')) {
+  if (!types.includes('  unitPrice: number;')) throw new Error('Settings unitPrice field not found');
+  types = types.replace('  unitPrice: number;', '  unitPrice: number;\\n  tariffMigrationVersion?: number; // one-time migration marker; preserves future owner-selected tariffs');
+  write('src/types.ts', types);
+}
+let storage = read('src/db/storage.ts');
+if (!storage.includes("migrateLegacyTariff")) {
+  storage = storage.replace("import {generateId, getNextDocumentSequence, todayDateStr} from '../utils/format';",
+    "import {generateId, getNextDocumentSequence, todayDateStr} from '../utils/format';\\nimport {migrateLegacyTariff} from '../utils/tariff-migration';");
+  const oldMigration = "  // Migrate former default tariff to 800 YER. Historical readings retain their snapshots.\\n  if (state.settings.unitPrice === 500) {\\n    state = {...state, settings: {...state.settings, unitPrice: 800}};\\n    await putStateStores(state, ['settings']);\\n  }";
+  if (!storage.includes(oldMigration)) throw new Error('Legacy tariff migration block not found');
+  storage = storage.replace(oldMigration,
+    "  // Apply the legacy default migration once. Later owner-selected tariffs (including 500) remain unchanged.\\n  const migratedSettings = migrateLegacyTariff(state.settings);\\n  if (migratedSettings !== state.settings) {\\n    state = {...state, settings: migratedSettings};\\n    await putStateStores(state, ['settings']);\\n  }");
+  write('src/db/storage.ts', storage);
+}
+let testFile = read('tests/meter-ocr.test.ts');
+if (!testFile.includes('migrateLegacyTariff')) {
+  testFile += "\\nimport {migrateLegacyTariff} from '../src/utils/tariff-migration';\\n" +
+    "test('migrates the former default tariff only once', () => { const r=migrateLegacyTariff({unitPrice:500}); assert.equal(r.unitPrice,800); assert.equal(r.tariffMigrationVersion,1); });\\n" +
+    "test('preserves a later owner-selected tariff of 500', () => { const r=migrateLegacyTariff({unitPrice:500,tariffMigrationVersion:1}); assert.equal(r.unitPrice,500); });\\n" +
+    "test('preserves non-default tariffs during migration', () => { const r=migrateLegacyTariff({unitPrice:650}); assert.equal(r.unitPrice,650); assert.equal(r.tariffMigrationVersion,1); });";
+  write('tests/meter-ocr.test.ts', testFile);
+}
+
 let metadata=JSON.parse(read('metadata.json'));
 metadata.majorCapabilities=[];
 write('metadata.json',JSON.stringify(metadata,null,2)+'\n');
