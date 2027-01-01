@@ -85,6 +85,10 @@ const add=anchor+`
           {settings.managerRecoveryHash && !recoveryCode && <p className="text-xs font-semibold text-emerald-800">تم إعداد مفتاح استرداد. لا يمكن عرض المفتاح المحفوظ؛ يمكنك إنشاء مفتاح جديد بعد تأكيد PIN الحالي.</p>}
         </section>`;
 patch('src/components/SettingsView.tsx',anchor,add,'recovery key settings card');
+patch('src/components/SettingsView.tsx',"await onUpdateSettings({managerPin: newPin, lockMode: 'pin'});","await onUpdateSettings({managerPin: newPin, lockMode: 'pin', lockEnabled: true});",'re-enable lock after PIN reset');
+patch('src/components/SettingsView.tsx',"await onUpdateSettings({lockMode: 'pattern', managerPattern: patternValue});","await onUpdateSettings({lockMode: 'pattern', managerPattern: patternValue, lockEnabled: true});",'re-enable lock after pattern reset');
+patch('src/App.tsx',"notify('تم تعطيل القفل بعد التحقق من رمز الاسترداد', 'success');","notify('تم التحقق من مفتاح الاسترداد. عيّن رمز PIN جديداً من الإعدادات لإعادة تفعيل القفل.', 'success');",'recovery next step');
+
 const recoveryTest=`import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRecoveryCredential,verifyRecoveryCredential} from '../src/utils/recovery';
