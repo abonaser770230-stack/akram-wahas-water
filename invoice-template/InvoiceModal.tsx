@@ -61,7 +61,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
     ? Math.max(reading.totalPaidBeforeSnapshot + reading.paidNow, paidCumulative)
     : paidCumulative;
   const whatsappUrl = buildWhatsAppInvoiceUrl(settings, customer, reading, displayTotalPaid);
-  const smsBody = [settings.companyName + ' - إشعار سداد', 'الزبون: ' + customer.fullName, 'المبلغ المدفوع: ' + formatCurrency(reading.paidNow), 'المتبقي عليكم: ' + formatCurrency(reading.newBalance), 'شكراً لتعاونكم معنا.'].join('\\n');
+  const smsBody = [settings.companyName + ' - إشعار سداد', 'الزبون: ' + customer.fullName, 'المبلغ المدفوع: ' + formatCurrency(reading.paidNow), 'المتبقي عليكم: ' + formatCurrency(reading.newBalance), 'شكراً لتعاونكم معنا.'].join('\n');
   const smsUrl = 'sms:' + (customer.phone || '') + '?body=' + encodeURIComponent(smsBody);
 
   const handlePrint = () => {
