@@ -155,6 +155,20 @@ jobs:
         working-directory: extracted/akram-wahas-water-project
         run: npx cap sync android
 
+      # Keep only ARM phone ABIs to reduce the downloadable APK size.
+      - name: Limit native APK ABIs to Android phones
+        working-directory: extracted/akram-wahas-water-project
+        shell: bash
+        run: |
+          set -euo pipefail
+          GRADLE_FILE=android/app/build.gradle
+          test -s "$GRADLE_FILE"
+          grep -q 'defaultConfig {' "$GRADLE_FILE"
+          if ! grep -q "abiFilters 'arm64-v8a', 'armeabi-v7a'" "$GRADLE_FILE"; then
+            sed -i "/defaultConfig {/a\\        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }" "$GRADLE_FILE"
+          fi
+          grep -n 'abiFilters' "$GRADLE_FILE"
+
       - name: Detect Android release signing configuration
         id: signing
         shell: bash
