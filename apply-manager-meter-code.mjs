@@ -48,6 +48,19 @@ const transfer = [
 ].join('\n');
 patch('src/App.tsx','  const handleConfirmReplaceMeter = useCallback(',transfer+'  const handleConfirmReplaceMeter = useCallback(','transfer function');
 patch('src/App.tsx',"          c.meterNumber.trim() === params.newMeterNumber.trim()","          c.meterAssigned !== false && c.meterNumber.trim() === params.newMeterNumber.trim()",'replace duplicate active meters');
+patch('src/App.tsx',
+"      const nextOld: Customer = {...oldCustomer, meterAssigned: false, meterTransferredAt: now, managerMeterCode: undefined, meterTransfer: transfer,",
+"      const nextOld: Customer = {...oldCustomer, status: 'stopped', meterAssigned: false, meterTransferredAt: now, managerMeterCode: undefined, meterTransfer: transfer,",
+'mark former owner stopped');
+patch('src/components/StatementModal.tsx',
+'              <button\n                type="button"\n                onClick={() => onOpenReplaceMeter(customer)}',
+'              {customer.meterAssigned !== false && <button\n                type="button"\n                onClick={() => onOpenReplaceMeter(customer)}',
+'hide replacement action for former owner');
+patch('src/components/StatementModal.tsx',
+'              </button>',
+'              </button>}',
+'close former-owner replacement condition');
+
 patch('src/components/ReplaceMeterModal.tsx',"    if (state.customers.some((c) => c.id !== customer.id && c.meterNumber.trim() === meterTrim)) {","    if (state.customers.some((c) => c.id !== customer.id && c.meterAssigned !== false && c.meterNumber.trim() === meterTrim)) {",'replace modal duplicate check');
 
 patch('src/components/CustomersView.tsx','  onOpenReplaceMeter: (customer: Customer) => void;\n}','  onOpenReplaceMeter: (customer: Customer) => void;\n  onTransferMeter: (customer: Customer) => void;\n}','transfer prop');
