@@ -153,6 +153,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
             <div className="mt-2 grid grid-cols-2 gap-2 text-[10px]">
               <div className="border border-[#244d7d] p-2 space-y-1">
                 <p className="flex justify-between"><span>قيمة الاستهلاك</span><b>{formatCurrency(consumptionValue)}</b></p>
+                <p className="flex justify-between"><span>الاشتراك الشهري</span><b>{formatCurrency(Number(reading.monthlySubscriptionAmount) || 0)}</b></p>
                 <p className="flex justify-between"><span>إجمالي المدفوع سابقاً</span><b>{formatCurrency(displayTotalPaid)}</b></p>
                 <p className="flex justify-between"><span>المدفوع الآن</span><b>{formatCurrency(reading.paidNow)}</b></p>
               </div>
