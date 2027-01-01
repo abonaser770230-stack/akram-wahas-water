@@ -139,7 +139,7 @@ patch('src/components/CustomersView.tsx',
 'conditional replace action');
 const customerViewPath = path.join(root, 'src/components/CustomersView.tsx');
 let customerViewSource = fs.readFileSync(customerViewPath, 'utf8');
-customerViewSource = customerViewSource.replace(/onClick=\\{\\(\\) => onOpenReplaceMeter\\(c\\)(?!\\})/g, 'onClick={() => onOpenReplaceMeter(c)}');
+customerViewSource = customerViewSource.replace(/onClick=\{\(\) => onOpenReplaceMeter\(c\)(?!\})/g, 'onClick={() => onOpenReplaceMeter(c)}');
 fs.writeFileSync(customerViewPath, customerViewSource);
 patch('src/components/AddReadingView.tsx',
 '    const list = state.customers.filter((c) => {\n      if (!q) return true;',
