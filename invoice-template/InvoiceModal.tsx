@@ -5,7 +5,7 @@ import {Directory, Filesystem} from '@capacitor/filesystem';
 import {Share} from '@capacitor/share';
 import {FileDown, ImageDown, MessageCircle, Printer, X} from 'lucide-react';
 import type {Customer, Payment, Reading, Settings} from '../types';
-import {buildWhatsAppInvoiceUrl, formatArabicDate, formatCurrency, formatMonthLabel, formatNumber, formatYemeniPhoneDisplay} from '../utils/format';
+import {buildWhatsAppInvoiceUrl, formatArabicDate, formatCurrency, formatNumber, formatYemeniPhoneDisplay} from '../utils/format';
 
 interface InvoiceModalProps {
   open: boolean;
@@ -16,11 +16,36 @@ interface InvoiceModalProps {
   onClose: () => void;
 }
 
+const paperStyle: React.CSSProperties = {
+  position: 'relative',
+  width: '100%',
+  aspectRatio: '1536 / 987',
+  backgroundImage: 'url(/water_invoice_design.png)',
+  backgroundSize: '100% 100%',
+  backgroundRepeat: 'no-repeat',
+  overflow: 'hidden',
+  color: '#102c3b',
+  direction: 'rtl',
+};
+
+const fieldStyle: React.CSSProperties = {
+  position: 'absolute',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  textAlign: 'center',
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  fontWeight: 800,
+  lineHeight: 1.15,
+  color: '#102c3b',
+};
+
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, customer, payments, settings, onClose}) => {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const [savingImage, setSavingImage] = useState(false);
-  const [printedAt, setPrintedAt] = useState<Date | null>(null);
   const [imageMessage, setImageMessage] = useState('');
+  const [printedAt, setPrintedAt] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -35,15 +60,14 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
   const displayTotalPaid = typeof reading.totalPaidBeforeSnapshot === 'number'
     ? Math.max(reading.totalPaidBeforeSnapshot + reading.paidNow, paidCumulative)
     : paidCumulative;
-  const consumptionValue = reading.consumption * reading.unitPrice;
   const whatsappUrl = buildWhatsAppInvoiceUrl(settings, customer, reading, displayTotalPaid);
   const smsBody = [settings.companyName + ' - إشعار سداد', 'الزبون: ' + customer.fullName, 'المبلغ المدفوع: ' + formatCurrency(reading.paidNow), 'المتبقي عليكم: ' + formatCurrency(reading.newBalance), 'شكراً لتعاونكم معنا.'].join('\n');
   const smsUrl = 'sms:' + (customer.phone || '') + '?body=' + encodeURIComponent(smsBody);
 
   const handlePrint = () => {
     const oldTitle = document.title;
-    document.title = `فاتورة_${customer.fullName}_${reading.month}`;
-    setPrintedAt(new Date());
+    setPrintedAt(new Intl.DateTimeFormat('ar-YE', {dateStyle: 'short', timeStyle: 'short'}).format(new Date()));
+    document.title = `فاتورة_${customer.fullName}_${reading.invoiceNumber || ''}`;
     window.setTimeout(() => {
       window.print();
       window.setTimeout(() => { document.title = oldTitle; }, 400);
@@ -56,11 +80,10 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
     setImageMessage('');
     try {
       await document.fonts.ready;
-      await Promise.all(Array.from(invoiceRef.current.querySelectorAll('img')).map(img => img.decode().catch(() => undefined)));
       const blob = await toBlob(invoiceRef.current, {pixelRatio: 3, backgroundColor: '#fff', cacheBust: true});
       if (!blob) throw new Error('Image creation failed');
-      const safeName = customer.fullName.replace(/[\\/:*?"<>|]/g, '-');
-      const fileName = `فاتورة-${safeName}-${reading.month}.png`;
+      const safeName = customer.fullName.replace(/[\\\\/:*?"<>|]/g, '-');
+      const fileName = `فاتورة-${safeName}-${reading.invoiceNumber || 'بدون-رقم'}.png`;
       if (Capacitor.isNativePlatform()) {
         const base64 = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
@@ -85,7 +108,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
           link.click();
           link.remove();
           window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-          setImageMessage('تم تنزيل صورة PNG. افتحها من التنزيلات واحفظها في الاستوديو.');
+          setImageMessage('تم تنزيل صورة PNG.');
         }
       }
     } catch (error) {
@@ -99,78 +122,38 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({open, reading, custom
     }
   };
 
+  const cell = (left: string, width: string, value: React.ReactNode, key: string) => (
+    <div key={key} style={{...fieldStyle, left, width, top: '44.05%', height: '7.65%', fontSize: 'clamp(9px, 1.05vw, 15px)', padding: '0 0.35%'}}>
+      {value}
+    </div>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-start justify-center overflow-y-auto p-3 sm:p-6 print-only-root" role="dialog" aria-modal="true">
-      <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden my-auto print-only-root">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-start justify-center overflow-y-auto p-2 sm:p-5 print-only-root" role="dialog" aria-modal="true">
+      <div className="w-full max-w-6xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden my-auto print-only-root">
         <div className="flex items-center justify-between px-4 py-3 border-b bg-slate-50 no-print">
           <h2 className="text-sm font-bold">معاينة الفاتورة</h2>
           <button type="button" onClick={onClose} aria-label="إغلاق" className="min-h-9 min-w-9 flex items-center justify-center"><X className="h-4 w-4"/></button>
         </div>
-        <div className="p-3 sm:p-5 bg-slate-100 print:bg-white">
-          <div ref={invoiceRef} className="print-a6 mx-auto bg-white text-slate-900 border-2 border-[#244d7d] p-3 sm:p-4" dir="rtl">
-            <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b-2 border-[#244d7d] pb-3 text-center text-[#244d7d]">
-              <div className="leading-relaxed">
-                <p className="text-[12px] font-black">{settings.companyName || 'مشروع المياه النقية'}</p>
-                <p className="text-[10px] font-bold">للمياه وخدماتها</p>
-                <p className="text-[10px] font-bold">المدير: {settings.managerName || 'أكرم وهاس'}</p>
-                {settings.companyPhone && <p className="text-[10px]" dir="ltr">{settings.companyPhone}</p>}
-                {settings.companyAddress && <p className="text-[9px]">{settings.companyAddress}</p>}
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <img src="/icon.svg" alt="شعار المؤسسة" className="w-[68px] h-[68px] object-contain" crossOrigin="anonymous"/>
-                <span className="bg-[#244d7d] text-white text-[10px] font-black px-3 py-1">فاتورة مياه</span>
-              </div>
-              <div className="text-[10px] leading-relaxed">
-                <b className="block text-[12px]">التاريخ</b>
-                <span className="text-slate-800">{formatArabicDate(reading.date)}</span>
-                {printedAt && <><b className="block mt-1">تاريخ الطباعة</b><span className="text-slate-800">{new Intl.DateTimeFormat('ar-YE', {dateStyle: 'short', timeStyle: 'short'}).format(printedAt)}</span></>}
-                <b className="block mt-1">رقم الفاتورة</b>
-                <strong className="block text-red-700 text-[16px]" dir="ltr">{reading.invoiceNumber || '—'}</strong>
-              </div>
-            </header>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 py-2 text-[11px] border-b border-dotted border-[#244d7d]">
-              <p><b className="text-[#244d7d]">اسم المشترك:</b> {customer.fullName}</p>
-              <p><b className="text-[#244d7d]">رقم العداد:</b> {reading.meterNumberSnapshot || customer.meterNumber}</p>
-              <p><b className="text-[#244d7d]">الشهر:</b> {formatMonthLabel(reading.month)}</p>
-              <p><b className="text-[#244d7d]">المطلوب من الأخ:</b> {customer.fullName}</p>
+        <div className="p-2 sm:p-4 bg-slate-100 print:bg-white">
+          <div ref={invoiceRef} className="invoice-paper mx-auto bg-white" style={paperStyle} dir="rtl">
+            <div style={{...fieldStyle, left: '23.5%', width: '13.5%', top: '8.0%', height: '6.2%', flexDirection: 'column', gap: '2px', fontSize: 'clamp(10px, 1.05vw, 15px)'}}>
+              <span>{formatArabicDate(reading.date)}</span>
+              {printedAt && <span style={{fontSize: 'clamp(7px, 0.72vw, 10px)', fontWeight: 700}}>طباعة: {printedAt}</span>}
             </div>
-            <div className="mt-2 overflow-hidden border border-[#244d7d]">
-              <table className="w-full table-fixed border-collapse text-center text-[9px] leading-tight">
-                <thead className="bg-[#eaf0f7] text-[#244d7d] font-black"><tr>
-                  {['رقم العداد','القراءة السابقة','القراءة الحالية','فارق القراءة','سعر الوحدة','المتأخرات','الإجمالي'].map(label => <th key={label} className="border border-[#244d7d] px-0.5 py-2 align-middle">{label}</th>)}
-                </tr></thead>
-                <tbody><tr className="font-bold text-[10px]">
-                  <td className="border border-[#244d7d] px-0.5 py-3 break-words">{reading.meterNumberSnapshot || customer.meterNumber}</td>
-                  <td className="border border-[#244d7d] px-0.5 py-3">{formatNumber(reading.oldReading)}</td>
-                  <td className="border border-[#244d7d] px-0.5 py-3">{formatNumber(reading.newReading)}</td>
-                  <td className="border border-[#244d7d] px-0.5 py-3">{formatNumber(reading.consumption)}</td>
-                  <td className="border border-[#244d7d] px-0.5 py-3">{formatCurrency(reading.unitPrice)}</td>
-                  <td className="border border-[#244d7d] px-0.5 py-3">{formatCurrency(reading.oldBalance)}</td>
-                  <td className="border border-[#244d7d] px-0.5 py-3 text-red-700">{formatCurrency(reading.totalDue)}</td>
-                </tr></tbody>
-              </table>
+            <div style={{...fieldStyle, left: '19.2%', width: '9.2%', top: '15.2%', height: '5.7%', color: '#c7353b', fontSize: 'clamp(17px, 2.15vw, 31px)', letterSpacing: '0.12em', direction: 'ltr'}}>
+              {reading.invoiceNumber || '—'}
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-2 text-[10px]">
-              <div className="border border-[#244d7d] p-2 space-y-1">
-                <p className="flex justify-between"><span>قيمة الاستهلاك</span><b>{formatCurrency(consumptionValue)}</b></p>
-                {reading.monthlySubscriptionAmount !== undefined && <p className="flex justify-between"><span>الاشتراك الشهري</span><b>{formatCurrency(reading.monthlySubscriptionAmount)}</b></p>}
-                <p className="flex justify-between"><span>إجمالي المدفوع سابقاً</span><b>{formatCurrency(displayTotalPaid)}</b></p>
-                <p className="flex justify-between"><span>المدفوع الآن</span><b>{formatCurrency(reading.paidNow)}</b></p>
-              </div>
-              <div className="border-2 border-[#244d7d] p-2 flex flex-col justify-center text-center">
-                <b className="text-[#244d7d]">المبلغ المطلوب سداده</b>
-                <strong className="text-[17px] text-red-700">{formatCurrency(reading.totalDue)}</strong>
-                <span className="border-t border-dotted border-[#244d7d] mt-1 pt-1">المتبقي: <b>{formatCurrency(reading.newBalance)}</b></span>
-              </div>
+            <div style={{...fieldStyle, left: '15.5%', width: '67.5%', top: '29.4%', height: '4.2%', justifyContent: 'flex-start', paddingInlineStart: '1%', fontSize: 'clamp(10px, 1.05vw, 16px)'}}>
+              {customer.fullName}
             </div>
-            {reading.note && <p className="mt-2 border-t border-dotted border-[#244d7d] pt-2 text-[10px]"><b className="text-[#244d7d]">ملاحظات:</b> {reading.note}</p>}
-            <footer className="mt-3 pt-2 border-t border-[#244d7d] text-[9px]">
-              <p className="font-bold text-center text-[#244d7d] mb-3">يرجى سرعة التسديد (فوراً) · المشروع غير مسؤول عن أي مبالغ تُسلم بدون سندات رسمية.</p>
-              <div className="grid grid-cols-2 gap-6 text-center">
-                <div><p>اسم المستلم: __________________</p><p className="mt-3">التوقيع: __________________</p></div>
-                <div><p>المحاسب: __________________</p><p className="mt-3">الختم: __________________</p></div>
-              </div>
-            </footer>
+            {cell('83.1%', '11.7%', reading.meterNumberSnapshot || customer.meterNumber, 'meter')}
+            {cell('69.7%', '13.4%', formatNumber(reading.oldReading), 'old')}
+            {cell('56.2%', '13.5%', formatNumber(reading.newReading), 'new')}
+            {cell('43.6%', '12.6%', formatNumber(reading.consumption), 'consumption')}
+            {cell('31.1%', '12.5%', formatCurrency(reading.unitPrice), 'unit')}
+            {cell('18.6%', '12.5%', formatCurrency(reading.oldBalance), 'arrears')}
+            {cell('5.1%', '13.5%', formatCurrency(reading.totalDue), 'total')}
           </div>
         </div>
         <div className="px-4 sm:px-5 pb-5 space-y-2.5 no-print">
