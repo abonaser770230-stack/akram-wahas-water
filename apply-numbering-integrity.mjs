@@ -130,7 +130,7 @@ replace('src/App.tsx',
    const property=block.match(/invoiceNumber:\s*([^,\n]+),?/);
    if(property) block=block.replace(property[0],"invoiceNumber: receiptNumber,\n          receiptNumber,");
    else if(/\binvoiceNumber,/.test(block)) block=block.replace(/\binvoiceNumber,/, "invoiceNumber: receiptNumber,\n          receiptNumber,");
-   else throw new Error('Payment record has no invoiceNumber property; block was: '+block);
+   else { cursor=end; continue; }
    const prefix="const receiptNumber = await reserveNextDocumentNumber('receipt', state.payments);\n      ";
    app=app.slice(0,start)+prefix+block+app.slice(end);
    count++;
