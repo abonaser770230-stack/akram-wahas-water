@@ -109,10 +109,9 @@ write('BUILD_ANDROID_APK.md', [
 ].join('\n'));
 
 const tariffMigration = [
-"export interface TariffSettings { unitPrice: number; tariffMigrationVersion?: number; }",
-"export function migrateLegacyTariff(settings: TariffSettings): TariffSettings {",
-"  if (settings.tariffMigrationVersion === 1) return settings;",
-"  return { ...settings, unitPrice: settings.unitPrice === 500 ? 800 : settings.unitPrice, tariffMigrationVersion: 1 };",
+"export function migrateLegacyTariff<T extends {unitPrice: number; tariffMigrationVersion?: number}>(settings: T): T & {tariffMigrationVersion: number} {",
+"  if (settings.tariffMigrationVersion === 1) return settings as T & {tariffMigrationVersion: number};",
+"  return {...settings, unitPrice: settings.unitPrice === 500 ? 800 : settings.unitPrice, tariffMigrationVersion: 1} as T & {tariffMigrationVersion: number};",
 "}"
 ].join('\n');
 write('src/utils/tariff-migration.ts', tariffMigration);
