@@ -108,10 +108,6 @@ if(!storage.includes('export async function reserveNextDocumentNumber(')){
  }
 }
 replace('src/App.tsx',
-"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments), ...state.payments]),",
-"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),",
-'clean standalone receipt number expression');
-replace('src/App.tsx',
 "  replaceAllInIDB,\n} from './db/storage';",
 "  replaceAllInIDB,\n  reserveNextDocumentNumber,\n} from './db/storage';",
 'import durable reservation');
@@ -140,7 +136,7 @@ replace('src/App.tsx',
    cursor=start+block.length;
   } else cursor=end;
  }
- const standalone='invoiceNumber: generateNextInvoiceNumber([...state.readings, ...state.payments]),';
+ const standalone='invoiceNumber: generateNextInvoiceNumber([...state.readings, ...state.payments]), ...state.payments]),';
  if(app.includes(standalone)){app=app.replace(standalone,"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");count++;}
  if(count<2)throw new Error('Expected to update reading-linked and standalone payment receipt numbers; found '+count);
  write('src/App.tsx',app);
