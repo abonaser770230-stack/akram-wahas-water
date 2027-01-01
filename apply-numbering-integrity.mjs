@@ -9,10 +9,33 @@ function replace(file,before,after,label){
  if(!source.includes(before)) throw new Error('Document integrity patch anchor missing in '+file+': '+label);
  write(file,source.replace(before,after));
 }
-replace('src/utils/format.ts',
-"function generateNextSequence(records: Array<{number?: string | null}>, reservedThrough = 150): string {\n  const maxSequence = records.reduce((max, record) => {\n    const value = String(record.number || '').trim();\n    const match = value.match(/(?:^|[-/])(\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, reservedThrough);\n  return String(maxSequence + 1).padStart(4, '0');\n}",
-"export function getNextDocumentSequence(records: Array<{number?: string | null}>, persistedSequence = 150): number {\n  const maxSequence = records.reduce((max, record) => {\n    const value = String(record.number || '').trim();\n    const match = value.match(/(?:^|[-/])(\\d+)$/);\n    return match ? Math.max(max, Number(match[1]) || 0) : max;\n  }, Math.max(150, Number(persistedSequence) || 150));\n  return maxSequence + 1;\n}\nfunction generateNextSequence(records: Array<{number?: string | null}>, reservedThrough = 150): string {\n  return String(getNextDocumentSequence(records, reservedThrough)).padStart(4, '0');\n}",
-'export durable sequence calculator');
+const oldInvoiceHelper = [
+"export function generateNextInvoiceNumber(records: Array<{invoiceNumber?: string | null}>): string {",
+"  const maxSequence = records.reduce((max, record) => {",
+"    const value = String(record.invoiceNumber || '').trim();",
+"    const match = value.match(/(?:^|[-/])(\\\\d+)$/);",
+"    return match ? Math.max(max, Number(match[1]) || 0) : max;",
+"  }, 150);",
+"  return String(maxSequence + 1).padStart(4, '0');",
+"}"
+].join('\n');
+const newInvoiceHelper = [
+"export function getNextDocumentSequence(records: Array<{number?: string | null}>, persistedSequence = 150): number {",
+"  const maxSequence = records.reduce((max, record) => {",
+"    const value = String(record.number || '').trim();",
+"    const match = value.match(/(?:^|[-/])(\\\\d+)$/);",
+"    return match ? Math.max(max, Number(match[1]) || 0) : max;",
+"  }, Math.max(150, Number(persistedSequence) || 150));",
+"  return maxSequence + 1;",
+"}",
+"export function generateNextInvoiceNumber(records: Array<{invoiceNumber?: string | null}>): string {",
+"  return String(getNextDocumentSequence(records.map(record => ({number: record.invoiceNumber})))).padStart(4, '0');",
+"}",
+"export function generateNextReceiptNumber(records: Array<{receiptNumber?: string | null; invoiceNumber?: string | null}>): string {",
+"  return String(getNextDocumentSequence(records.map(record => ({number: record.receiptNumber || record.invoiceNumber})))).padStart(4, '0');",
+"}"
+].join('\n');
+replace('src/utils/format.ts',oldInvoiceHelper,newInvoiceHelper,'replace non-durable invoice sequence helper');
 replace('src/db/storage.ts',"const DB_VERSION = 2;","const DB_VERSION = 3;","database sequence store migration");
 replace('src/db/storage.ts',"import {generateId, todayDateStr} from '../utils/format';","import {generateId, getNextDocumentSequence, todayDateStr} from '../utils/format';","sequence helper import");
 replace('src/db/storage.ts',"        if (!db.objectStoreNames.contains('backups')) {\n          db.createObjectStore('backups', {keyPath: 'id'});\n        }",
@@ -21,8 +44,8 @@ replace('src/db/storage.ts',"        if (!db.objectStoreNames.contains('backups'
 const reservation = [
 '/**',
 ' * Atomically reserves a monotonically increasing invoice/receipt number.',
-' * The sequences store is intentionally excluded from backup replacement/import,',
-' * so restoring an older backup cannot roll a previously issued number backwards.',
+' * This store is excluded from backup replacement so restoring an older backup',
+' * cannot roll back a number that has already been issued.',
 ' */',
 'export async function reserveNextDocumentNumber(',
 "  kind: 'invoice' | 'receipt',",
@@ -76,23 +99,34 @@ replace('src/App.tsx',
 "  replaceAllInIDB,\n} from './db/storage';",
 "  replaceAllInIDB,\n  reserveNextDocumentNumber,\n} from './db/storage';",
 'import durable reservation');
-replace('src/App.tsx','const invoiceNumber = generateNextInvoiceNumber(state.readings);',"const invoiceNumber = await reserveNextDocumentNumber('invoice', state.readings);",'reserve invoice number');
 replace('src/App.tsx',
-"        const paymentRecord: Payment = {\n          id: generateId('pay'),",
-"        const receiptNumber = await reserveNextDocumentNumber('receipt', nextPayments);\n        const paymentRecord: Payment = {\n          id: generateId('pay'),",
-'reserve receipt number with reading');
-replace('src/App.tsx',
-"          invoiceNumber: generateNextReceiptNumber(nextPayments),\n          receiptNumber: generateNextReceiptNumber(nextPayments),",
-"          invoiceNumber: receiptNumber,\n          receiptNumber,",
-'use one reserved receipt number');
-replace('src/App.tsx',
-"      const paymentRecord: Payment = {\n        id: generateId('pay'),\n        customerId: params.customerId,",
-"      const receiptNumber = await reserveNextDocumentNumber('receipt', state.payments);\n      const paymentRecord: Payment = {\n        id: generateId('pay'),\n        customerId: params.customerId,",
-'reserve standalone receipt');
-replace('src/App.tsx',
-"        invoiceNumber: generateNextReceiptNumber(state.payments),\n        receiptNumber: generateNextReceiptNumber(state.payments),",
-"        invoiceNumber: receiptNumber,\n        receiptNumber,",
-'use one standalone receipt number');
+'const invoiceNumber = generateNextInvoiceNumber([...state.readings, ...state.payments]);',
+"const invoiceNumber = await reserveNextDocumentNumber('invoice', state.readings);",
+'reserve invoice number from invoice history only');
+{
+ let app=read('src/App.tsx');
+ let cursor=0, count=0;
+ while(true){
+  const start=app.indexOf('const paymentRecord: Payment = {',cursor);
+  if(start<0)break;
+  const open=app.indexOf('{',start);
+  let depth=0,end=-1;
+  for(let i=open;i<app.length;i++){if(app[i]==='{')depth++;else if(app[i]==='}'){depth--;if(depth===0){end=i+1;break;}}}
+  if(end<0)throw new Error('Unclosed payment record object');
+  let block=app.slice(start,end);
+  if(!block.includes('receiptNumber')){
+   const property=block.match(/invoiceNumber:\s*([^,\n]+),?/);
+   if(!property)throw new Error('Payment record has no invoiceNumber property; cannot safely assign independent receipt number');
+   block=block.replace(property[0],"invoiceNumber: receiptNumber,\n          receiptNumber,");
+   const prefix="const receiptNumber = await reserveNextDocumentNumber('receipt', state.payments);\n      ";
+   app=app.slice(0,start)+prefix+block+app.slice(end);
+   count++;
+   cursor=start+prefix.length+block.length;
+  } else cursor=end;
+ }
+ if(count<2)throw new Error('Expected to update both reading-linked and standalone payment receipt records; found '+count);
+ write('src/App.tsx',app);
+}
 {
  const file='src/db/accounting.ts'; let s=read(file);
  s=s.replaceAll('getCustomerTotalPaid(payments, customer.id)', 'getCustomerTotalPaid(payments, customer.id, readings)');
@@ -101,11 +135,11 @@ replace('src/App.tsx',
 {
  const file='tests/invoice-numbering.test.ts'; let s=read(file);
  if(!s.includes('getNextDocumentSequence')){
-  s=s.replace("import {generateNextInvoiceNumber, generateNextReceiptNumber} from '../src/utils/format';",
-   "import {generateNextInvoiceNumber, generateNextReceiptNumber, getNextDocumentSequence} from '../src/utils/format';");
-  s += "\ntest('persistent sequence prevents reuse after an older backup is restored', () => { assert.equal(getNextDocumentSequence([{number:'0151'}], 158), 159); });\n";
-  s += "test('persistent sequence reserves numbers even when the original record is absent', () => { assert.equal(getNextDocumentSequence([], 163), 164); });\n";
-  s += "test('sequence never falls below the legacy reserved floor', () => { assert.equal(getNextDocumentSequence([], 0), 151); });\n";
+  s=s.replace("import {generateNextInvoiceNumber} from '../src/utils/format';",
+   "import {generateNextInvoiceNumber, getNextDocumentSequence, generateNextReceiptNumber} from '../src/utils/format';");
+  s += "\ntest('invoice and receipt sequences are independent', () => { assert.equal(generateNextInvoiceNumber([{invoiceNumber:'0159'}]), '0160'); assert.equal(generateNextReceiptNumber([{invoiceNumber:'0150'}]), '0151'); });\n";
+  s += "test('persistent sequence prevents reuse after restoring an older backup', () => { assert.equal(getNextDocumentSequence([{number:'0151'}], 158), 159); });\n";
+  s += "test('persistent sequence reserves a number even if its source record is absent', () => { assert.equal(getNextDocumentSequence([], 163), 164); });\n";
   write(file,s);
  }
 }
