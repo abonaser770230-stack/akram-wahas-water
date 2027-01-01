@@ -14,8 +14,11 @@ name: Build Akram Wahas Water APK
       - feature/final-no-subscription
       - fix/invoice-number-overlay-mask
       - fix/local-only-meter-ocr
+      - fix/accounting-numbering-integrity
       - feature/manager-meter-code
       - perf/reduce-apk-size-arm-abis
+
+# Durable independent numbering and accounting regression verification (v2).
 
 concurrency:
   group: akram-wahas-water-apk-build-update-ready
@@ -71,6 +74,7 @@ jobs:
           node apply-invoice-numbering.mjs extracted/akram-wahas-water-project
           node apply-local-ocr-only.mjs extracted/akram-wahas-water-project
           node apply-manager-meter-code.mjs extracted/akram-wahas-water-project
+          node apply-numbering-integrity.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           cp "$GITHUB_WORKSPACE/app-icon.webp" public/app-icon.webp
           convert public/app-icon.webp -resize 192x192 public/pwa-192x192.png
