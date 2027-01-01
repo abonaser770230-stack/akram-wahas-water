@@ -53,13 +53,9 @@ patch('src/App.tsx',
 "      const nextOld: Customer = {...oldCustomer, status: 'stopped', meterAssigned: false, meterTransferredAt: now, managerMeterCode: undefined, meterTransfer: transfer,",
 'mark former owner stopped');
 patch('src/components/StatementModal.tsx',
-'              <button\n                type="button"\n                onClick={() => onOpenReplaceMeter(customer)}',
-'              {customer.meterAssigned !== false && <button\n                type="button"\n                onClick={() => onOpenReplaceMeter(customer)}',
-'hide replacement action for former owner');
-patch('src/components/StatementModal.tsx',
-'              </button>',
-'              </button>}',
-'close former-owner replacement condition');
+'              <button\n                type="button"\n                onClick={() => onOpenReplaceMeter(customer)}\n                className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 whitespace-nowrap"\n              >\n                <RefreshCw className="h-3.5 w-3.5" />\n                <span>استبدال عداد</span>\n              </button>',
+'              {customer.meterAssigned !== false && <button\n                type="button"\n                onClick={() => onOpenReplaceMeter(customer)}\n                className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 whitespace-nowrap"\n              >\n                <RefreshCw className="h-3.5 w-3.5" />\n                <span>استبدال عداد</span>\n              </button>}',
+'hide former-owner replacement button');
 
 patch('src/components/ReplaceMeterModal.tsx',"    if (state.customers.some((c) => c.id !== customer.id && c.meterNumber.trim() === meterTrim)) {","    if (state.customers.some((c) => c.id !== customer.id && c.meterAssigned !== false && c.meterNumber.trim() === meterTrim)) {",'replace modal duplicate check');
 
