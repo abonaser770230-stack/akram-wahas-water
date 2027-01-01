@@ -20,7 +20,7 @@ const paperStyle: React.CSSProperties = {
   position: 'relative',
   width: '100%',
   aspectRatio: '1536 / 987',
-  backgroundImage: 'url(/invoice-paper.webp)',
+  backgroundImage: 'url(/water_invoice_design.png)',
   backgroundSize: '100% 100%',
   backgroundRepeat: 'no-repeat',
   overflow: 'hidden',
