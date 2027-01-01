@@ -7,8 +7,11 @@ const write = (file, value) => fs.writeFileSync(path.join(root, file), value);
 
 const scannerPath = 'src/components/MeterCameraScanner.tsx';
 let scanner = read(scannerPath);
-const remoteBranch = /\}else if\(navigator\.onLine\)\{[\s\S]*?\n      \}else setError\('لا يوجد اتصال\. أدخل القراءة يدوياً بعد التحقق من شاشة العداد'\);/;
-if (remoteBranch.test(scanner)) {
+const remoteBranch = /\}else if\(navigator\.onLine\)\{[\s\S]*?\n\s*\}else setError\('لا يوجد اتصال\. أدخل القراءة يدوياً بعد التحقق من شاشة العداد\.? '\);/;
+const remoteBranchExact = /\}else if\(navigator\.onLine\)\{[\s\S]*?\n\s*\}else setError\('لا يوجد اتصال\. أدخل القراءة يدوياً بعد التحقق من شاشة العداد\.'\);/;
+if (remoteBranchExact.test(scanner)) {
+  scanner = scanner.replace(remoteBranchExact, "}else setError('التعرف التلقائي المحلي متاح في تطبيق Android فقط. أدخل القراءة يدوياً بعد التحقق من شاشة العداد.');");
+} else if (remoteBranch.test(scanner)) {
   scanner = scanner.replace(remoteBranch, "}else setError('التعرف التلقائي المحلي متاح في تطبيق Android فقط. أدخل القراءة يدوياً بعد التحقق من شاشة العداد.');");
 } else if (!scanner.includes('التعرف التلقائي المحلي متاح في تطبيق Android فقط')) {
   throw new Error('Could not locate the web OCR fallback; refusing an unsafe partial patch.');
