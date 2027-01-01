@@ -127,17 +127,18 @@ replace('src/App.tsx',
   if(end<0)throw new Error('Unclosed payment record object');
   let block=app.slice(start,end);
   if(!block.includes('receiptNumber')){
-   const property=block.match(/invoiceNumber:\s*([^,\n]+),?/);
-   if(property) block=block.replace(property[0],"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");
-   else if(/\binvoiceNumber,/.test(block)) block=block.replace(/\binvoiceNumber,/, "invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");
+   const propertyLine=block.match(/^[ \t]*invoiceNumber:[^\n]*$/m);
+   const shorthandLine=block.match(/^[ \t]*invoiceNumber,\s*$/m);
+   if(propertyLine){const indent=propertyLine[0].match(/^[ \t]*/)?.[0]||'';block=block.replace(propertyLine[0],indent+"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");}
+   else if(shorthandLine){const indent=shorthandLine[0].match(/^[ \t]*/)?.[0]||'';block=block.replace(shorthandLine[0],indent+"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");}
    else { cursor=end; continue; }
    app=app.slice(0,start)+block+app.slice(end);
    count++;
    cursor=start+block.length;
   } else cursor=end;
  }
- const standalone='invoiceNumber: generateNextInvoiceNumber([...state.readings, ...state.payments]), ...state.payments]),';
- if(app.includes(standalone)){app=app.replace(standalone,"invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");count++;}
+ const standaloneLine=/^[ \t]*invoiceNumber: generateNextInvoiceNumber\(\[\.\.\.state\.readings, \.\.\.state\.payments\]\),[ \t]*$/m;
+ if(standaloneLine.test(app)){app=app.replace(standaloneLine,"        invoiceNumber: await reserveNextDocumentNumber('receipt', state.payments),");count++;}
  if(count<2)throw new Error('Expected to update reading-linked and standalone payment receipt numbers; found '+count);
  write('src/App.tsx',app);
 }
