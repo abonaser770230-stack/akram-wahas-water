@@ -19,6 +19,7 @@ name: Build Akram Wahas Water APK
       - feature/manager-meter-code
       - perf/reduce-apk-size-arm-abis
       - fix/ocr-invoice-print-quality-2027-01-02
+      - fix/android-launcher-icon-2027-01-02
 
 # Durable independent numbering and accounting regression verification (v2).
 
@@ -200,18 +201,9 @@ jobs:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: node apply-android-release.mjs extracted/akram-wahas-water-project
 
-      - name: Apply branded Android launcher icon
+      - name: Apply and verify Android launcher icon resources
         working-directory: extracted/akram-wahas-water-project
-        run: |
-          set -euo pipefail
-          declare -A sizes=([mdpi]=48 [hdpi]=72 [xhdpi]=96 [xxhdpi]=144 [xxxhdpi]=192)
-          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            size="${sizes[$density]}"
-            mkdir -p "android/app/src/main/res/mipmap-$density"
-            convert public/app-icon.webp -resize "${size}x${size}" "android/app/src/main/res/mipmap-$density/ic_launcher.png"
-            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
-          done
-          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+        run: node "$GITHUB_WORKSPACE/apply-android-launcher-icon.mjs" "$PWD"
 
       - name: Build signed Android release APK
         if: steps.signing.outputs.enabled == 'true'
@@ -243,6 +235,13 @@ jobs:
             APK="extracted/akram-wahas-water-project/android/app/build/outputs/apk/debug/app-debug.apk"
           fi
           test -s "$APK"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$AAPT"
+          BADGING="$(mktemp)"
+          "$AAPT" dump badging "$APK" | tee "$BADGING"
+          grep -Eq "^application:.*icon='[^']+'" "$BADGING"
+          grep -q "^application-icon-" "$BADGING"
+          echo "APK launcher icon is declared and resolved by Android package resources."
           echo "APK generated successfully:"
           ls -lh "$APK"
           if [ "$HAS_RELEASE_SIGNING" != "true" ]; then
