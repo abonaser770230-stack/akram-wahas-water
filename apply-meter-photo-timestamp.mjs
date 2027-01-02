@@ -8,7 +8,7 @@ function replaceOnce(source, before, after, label) {
   if (source.includes(after)) return source;
   const first = source.indexOf(before);
   if (first < 0 || source.indexOf(before, first + before.length) >= 0) {
-    throw new Error(\`Expected one exact match for \${label}; refusing an unsafe partial patch.\`);
+    throw new Error(`Expected one exact match for ${label}; refusing an unsafe partial patch.`);
   }
   return source.slice(0, first) + after + source.slice(first + before.length);
 }
