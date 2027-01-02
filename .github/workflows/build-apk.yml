@@ -70,6 +70,7 @@ jobs:
           node apply-final.mjs extracted/akram-wahas-water-project
           node apply-invoice.mjs extracted/akram-wahas-water-project
           node apply-camera-startup.mjs extracted/akram-wahas-water-project
+          node apply-meter-photo-timestamp.mjs extracted/akram-wahas-water-project
           node apply-monthly-accounting.mjs extracted/akram-wahas-water-project
           node apply-design.mjs extracted/akram-wahas-water-project
           node apply-brand-update.mjs extracted/akram-wahas-water-project
