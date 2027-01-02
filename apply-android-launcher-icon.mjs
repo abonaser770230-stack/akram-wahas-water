@@ -37,13 +37,22 @@ for (const [density, size] of Object.entries(sizes)) {
 const foreground = path.join(res, 'drawable/ic_launcher_foreground.png');
 run([source, '-auto-orient', '-thumbnail', '288x288', '-gravity', 'center',
   '-background', 'none', '-extent', '432x432', '-strip', foreground]);
-write(path.join(res, 'values/ic_launcher_background.xml'),
-  '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0F766E</color>\n</resources>\n');
-const adaptive = '<?xml version="1.0" encoding="utf-8"?>\n' +
-  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n' +
-  '    <background android:drawable="@color/ic_launcher_background" />\n' +
-  '    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n' +
-  '</adaptive-icon>\n';
+const colorXml = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<resources>',
+  '    <color name="ic_launcher_background">#0F766E</color>',
+  '</resources>',
+  ''
+].join('\n');
+write(path.join(res, 'values/ic_launcher_background.xml'), colorXml);
+const adaptive = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">',
+  '    <background android:drawable="@color/ic_launcher_background" />',
+  '    <foreground android:drawable="@drawable/ic_launcher_foreground" />',
+  '</adaptive-icon>',
+  ''
+].join('\n');
 write(path.join(res, 'mipmap-anydpi-v26/ic_launcher.xml'), adaptive);
 write(path.join(res, 'mipmap-anydpi-v26/ic_launcher_round.xml'), adaptive);
 
@@ -55,7 +64,7 @@ const appEnd = xml.indexOf('>', appStart);
 assert(appEnd > appStart, 'Malformed <application> element in AndroidManifest.xml');
 let tag = xml.slice(appStart, appEnd + 1);
 for (const [name, value] of [['icon', '@mipmap/ic_launcher'], ['roundIcon', '@mipmap/ic_launcher_round']]) {
-  const attr = new RegExp('android:' + name + '\\s*=\\s*["\\'][^"\\']*["\\']');
+  const attr = new RegExp('android:' + name + '="[^"]*"');
   if (attr.test(tag)) tag = tag.replace(attr, 'android:' + name + '="' + value + '"');
   else tag = tag.slice(0, -1) + ' android:' + name + '="' + value + '">';
 }
