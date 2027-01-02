@@ -82,6 +82,7 @@ jobs:
           node apply-meter-photo-timestamp.mjs extracted/akram-wahas-water-project
           node apply-numbering-integrity.mjs extracted/akram-wahas-water-project
           node apply-ocr-invoice-quality.mjs extracted/akram-wahas-water-project
+          node apply-smart-meter-camera.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
           cp "$GITHUB_WORKSPACE/app-icon.webp" public/app-icon.webp
           convert public/app-icon.webp -resize 192x192 public/pwa-192x192.png
