@@ -34,7 +34,7 @@ add = replaceOnce(add,
   'scanner to reading form timestamp handoff');
 add = replaceOnce(add,
   '<span className="text-xs font-semibold text-emerald-800">ستُحفظ صورة العداد مع القراءة عند تأكيد الحفظ</span>',
-  '<span className="text-xs font-semibold text-emerald-800">ستُحفظ صورة العداد مع القراءة عند تأكيد الحفظ{meterPhotoRecordedAt ? \` · \${new Date(meterPhotoRecordedAt).toLocaleString(\'ar-YE\')}\` : \'\'}</span>',
+  '<span className="text-xs font-semibold text-emerald-800">ستُحفظ صورة العداد مع القراءة عند تأكيد الحفظ{meterPhotoRecordedAt ? \` · وقت تسجيل الصورة: \${new Date(meterPhotoRecordedAt).toLocaleString(\'ar-YE\')}\` : \'\'}</span>',
   'evidence timestamp display');
 write(addPath, add);
 
