@@ -54,4 +54,10 @@ o=patch(o,
 "  const candidates = rows.flatMap(row => row.serial ? row.tokens.slice(1) : /(?:ISO|CLASS|DN|PN|MAP|bar|45\\\\s*°?C)/i.test(row.line) ? [] : row.tokens).filter(token => onlyDigits(token) !== expected).map(token => ({ token, value: Number(token.replace(',', '.')), length: onlyDigits(token).length })).filter(x => Number.isFinite(x.value) && x.length > 0 && x.length <= 7 && x.value >= previousReading);\n  candidates.sort((a,b) => (a.value-previousReading)-(b.value-previousReading));",
 'reading candidate ranking');
 write(ocrPath,o);
+const testsPath='tests/meter-ocr.test.ts';
+let tests=read(testsPath);
+if(!tests.includes('ignores embossed serial and meter specification numbers')) {
+  tests += "\\ntest('ignores embossed serial and meter specification numbers', () => { const r=parseMeterOcrText('ISO 4064 CLASS B\\\\n00014 m3\\\\nSerial: 26011572','011572',10); assert.equal(r.reading,'00014'); });\\n";
+  write(testsPath,tests);
+}
 console.log('Offline live serial tracking, moving OCR frame, rotation handling, and safer reading selection applied.');
