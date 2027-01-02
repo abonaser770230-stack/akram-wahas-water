@@ -7,7 +7,7 @@ import {formatNumber} from '../utils/format';
 
 interface Props {
   open: boolean; oldReading: number; customerName: string; meterNumber: string;
-  onClose: () => void; onAcceptReading: (readingValue: string, photoDataUrl: string | null) => void;
+  onClose: () => void; onAcceptReading: (readingValue: string, photoDataUrl: string | null, photoRecordedAt: string | null) => void;
 }
 interface OcrResult { reading: string | null; meterNumber?: string | null; confidence: 'high'|'medium'|'low'; note: string; rawText?: string; }
 type Stage = 'camera'|'review';
@@ -55,6 +55,7 @@ export const MeterCameraScanner:React.FC<Props>=({open,oldReading,customerName,m
   const [cameraReady,setCameraReady]=useState(false);
   const [cameraError,setCameraError]=useState('');
   const [photo,setPhoto]=useState<string|null>(null);
+  const [photoRecordedAt,setPhotoRecordedAt]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
   const [result,setResult]=useState<OcrResult|null>(null);
   const [error,setError]=useState('');
@@ -67,21 +68,51 @@ export const MeterCameraScanner:React.FC<Props>=({open,oldReading,customerName,m
     let cancelled=false;
     const previousBodyBackground=document.body.style.backgroundColor;
     const previousHtmlBackground=document.documentElement.style.backgroundColor;
+    const restore: Array<()=>void> = [];
     document.body.style.backgroundColor='transparent';
     document.documentElement.style.backgroundColor='transparent';
+
+    // CameraPreview is rendered behind the WebView (toBack=true). Isolate the
+    // scanner dialog from the underlying app screen so opaque page content
+    // cannot cover the native camera surface.
+    let current=document.getElementById('meter-camera-dialog');
+    while(current && current!==document.body){
+      const parent=current.parentElement;
+      if(!parent) break;
+      for(const sibling of Array.from(parent.children)){
+        if(sibling===current || !(sibling instanceof HTMLElement)) continue;
+        const previous=sibling.style.visibility;
+        sibling.style.visibility='hidden';
+        restore.push(()=>{sibling.style.visibility=previous;});
+      }
+      const element=current as HTMLElement;
+      const previousBackground=element.style.backgroundColor;
+      const previousImage=element.style.backgroundImage;
+      element.style.backgroundColor='transparent';
+      element.style.backgroundImage='none';
+      restore.push(()=>{element.style.backgroundColor=previousBackground;element.style.backgroundImage=previousImage;});
+      current=parent;
+    }
+
     setCameraReady(false); setCameraError('');
     void CameraPreview.start({position:'rear',parent:'meter-camera-preview',toBack:true,width:window.innerWidth,height:window.innerHeight,x:0,y:0})
-      .then(()=>{started.current=true;if(!cancelled)setCameraReady(true);else return CameraPreview.stop();})
+      .then(()=>{if(cancelled){void CameraPreview.stop().catch(()=>undefined);return;}started.current=true;setCameraReady(true);})
       .catch(e=>{if(!cancelled)setCameraError(e instanceof Error?e.message:'تعذر تشغيل الكاميرا. استخدم التصوير البديل.');});
-    return ()=>{cancelled=true;document.body.style.backgroundColor=previousBodyBackground;document.documentElement.style.backgroundColor=previousHtmlBackground;if(started.current){started.current=false;void CameraPreview.stop().catch(()=>undefined);}};
+    return ()=>{
+      cancelled=true;
+      for(let i=restore.length-1;i>=0;i--) restore[i]();
+      document.body.style.backgroundColor=previousBodyBackground;
+      document.documentElement.style.backgroundColor=previousHtmlBackground;
+      if(started.current){started.current=false;void CameraPreview.stop().catch(()=>undefined);}
+    };
   },[open,stage]);
 
   if(!open)return null;
   const stop=async()=>{if(started.current){started.current=false;await CameraPreview.stop().catch(()=>undefined);}};
-  const close=async()=>{await stop();setStage('camera');setPhoto(null);setResult(null);setError('');setValue('');setInputError('');setMismatch(false);onClose();};
+  const close=async()=>{await stop();setStage('camera');setPhoto(null);setPhotoRecordedAt(null);setResult(null);setError('');setValue('');setInputError('');setMismatch(false);onClose();};
 
-  const analyze=async(dataUrl:string,base64:string,mimeType:string)=>{
-    setPhoto(dataUrl);setStage('review');setBusy(true);setResult(null);setError('');setValue('');setMismatch(false);
+  const analyze=async(dataUrl:string,base64:string,mimeType:string,recordedAt:string)=>{
+    setPhoto(dataUrl);setPhotoRecordedAt(recordedAt);setStage('review');setBusy(true);setResult(null);setError('');setValue('');setMismatch(false);
     try{
       if(Capacitor.isNativePlatform()){
         const found=await CapacitorPluginMlKitTextRecognition.detectText({base64Image:base64,rotation:0});
@@ -104,26 +135,28 @@ export const MeterCameraScanner:React.FC<Props>=({open,oldReading,customerName,m
   };
   const selected=async(file?:File)=>{
     if(!file)return;
-    try{const image=await resize(file);await analyze(image.dataUrl,image.base64,image.mimeType);}
+    try{const image=await resize(file);await analyze(image.dataUrl,image.base64,image.mimeType,new Date().toISOString());}
     catch(e){setError(e instanceof Error?e.message:'تعذر معالجة الصورة');}
   };
   const capture=async()=>{
     setCameraError('');
     try{
-      const shot=await CameraPreview.capture({quality:92});await stop();
+      const shot=await CameraPreview.capture({quality:92});
+      const recordedAt=new Date().toISOString();
+      await stop();
       const dataUrl='data:image/jpeg;base64,'+shot.value;
       const blob=await fetch(dataUrl).then(r=>r.blob());
       const image=await resize(new File([blob],'meter.jpg',{type:'image/jpeg'}));
-      await analyze(image.dataUrl,image.base64,image.mimeType);
+      await analyze(image.dataUrl,image.base64,image.mimeType,recordedAt);
     }catch(e){setCameraError(e instanceof Error?e.message:'تعذر التقاط الصورة. استخدم التصوير البديل.');}
   };
   const accept=()=>{
     const clean=digits(value).trim().replace(/[^\d.]/g,'');const number=Number(clean);
     if(mismatch){setInputError('لا يمكن اعتماد صورة لعداد مختلف.');return;}
     if(!clean||!Number.isFinite(number)||number<0){setInputError('أدخل قراءة صحيحة للعداد');return;}
-    onAcceptReading(String(number),photo);setStage('camera');setPhoto(null);onClose();
+    onAcceptReading(String(number),photo,photoRecordedAt);setStage('camera');setPhoto(null);setPhotoRecordedAt(null);onClose();
   };
-  return <div className="fixed inset-0 z-[100] bg-transparent" role="dialog" aria-modal="true" aria-label="تصوير قراءة العداد">
+  return <div id="meter-camera-dialog" className="fixed inset-0 z-[100] bg-transparent" role="dialog" aria-modal="true" aria-label="تصوير قراءة العداد">
     {stage==='camera'?<>
       <div id="meter-camera-preview" className="absolute inset-0 overflow-hidden bg-transparent"/>
       <div className="absolute inset-0 z-10 flex flex-col text-white pointer-events-none">
@@ -157,7 +190,7 @@ export const MeterCameraScanner:React.FC<Props>=({open,oldReading,customerName,m
           {error&&<div className="rounded-xl bg-amber-50 border border-amber-200 p-3 flex gap-2 text-amber-900 text-xs"><AlertCircle className="w-4 h-4 shrink-0"/>{error}</div>}
           <label className="block text-sm font-bold">القراءة المستخرجة — راجعها قبل الاعتماد<input value={value} onChange={e=>{setValue(e.target.value);setInputError('');}} inputMode="decimal" dir="ltr" placeholder="أدخل قراءة العداد" className="mt-2 w-full rounded-xl border px-4 py-3 text-2xl font-extrabold text-center tabular-nums"/></label>
           {inputError&&<p className="text-xs text-red-600">{inputError}</p>}
-          <div className="grid grid-cols-2 gap-2"><button onClick={()=>{setStage('camera');setPhoto(null);setResult(null);setError('');setValue('');}} className="min-h-12 rounded-xl border font-bold text-sm flex gap-2 items-center justify-center"><RefreshCw className="w-4 h-4"/>إعادة التصوير</button><button onClick={accept} disabled={busy||mismatch} className="min-h-12 rounded-xl bg-[#0B6E99] text-white font-bold text-sm disabled:opacity-40 flex gap-2 items-center justify-center"><CheckCircle2 className="w-4 h-4"/>اعتماد القراءة</button></div>
+          <div className="grid grid-cols-2 gap-2"><button onClick={()=>{setStage('camera');setPhoto(null);setPhotoRecordedAt(null);setResult(null);setError('');setValue('');}} className="min-h-12 rounded-xl border font-bold text-sm flex gap-2 items-center justify-center"><RefreshCw className="w-4 h-4"/>إعادة التصوير</button><button onClick={accept} disabled={busy||mismatch} className="min-h-12 rounded-xl bg-[#0B6E99] text-white font-bold text-sm disabled:opacity-40 flex gap-2 items-center justify-center"><CheckCircle2 className="w-4 h-4"/>اعتماد القراءة</button></div>
           <p className="text-[11px] text-slate-500 text-center">لا تُحفظ القراءة إلا بعد مراجعتك واعتمادك لها.</p>
         </div>
       </div>

@@ -79,6 +79,7 @@ jobs:
           node apply-invoice-numbering.mjs extracted/akram-wahas-water-project
           node apply-local-ocr-only.mjs extracted/akram-wahas-water-project
           node apply-manager-meter-code.mjs extracted/akram-wahas-water-project
+          node apply-meter-photo-timestamp.mjs extracted/akram-wahas-water-project
           node apply-numbering-integrity.mjs extracted/akram-wahas-water-project
           node apply-ocr-invoice-quality.mjs extracted/akram-wahas-water-project
           cd extracted/akram-wahas-water-project
