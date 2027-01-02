@@ -20,6 +20,7 @@ name: Build Akram Wahas Water APK
       - perf/reduce-apk-size-arm-abis
       - fix/ocr-invoice-print-quality-2027-01-02
       - fix/prevent-cancel-older-reading-2027-01-02
+      - 'fix/**'
 
 # Durable independent numbering and accounting regression verification (v2).
 
